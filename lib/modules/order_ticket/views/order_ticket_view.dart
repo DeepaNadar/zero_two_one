@@ -133,7 +133,7 @@ class OrderTicketView extends StatelessWidget {
                     Text(
                       'Market orders use the latest simulated price when you submit. The execution price may differ from this estimate.',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: AppColors.textSecondaryOnBackground,
                       ),
                     ),
                     if (ticket.loadError case final error?) ...[
@@ -201,17 +201,19 @@ class _LiveQuote extends StatelessWidget {
         else ...[
           Text(
             quote.stock.companyName,
-            style: theme.bodyMedium?.copyWith(color: AppColors.textSecondary),
+            style: theme.bodyMedium?.copyWith(
+              color: AppColors.textSecondaryOnBackground,
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
           Observer(
             builder: (context) {
               final change = quote.changePaise;
               final color = change > 0
-                  ? AppColors.positive
+                  ? AppColors.positiveOnBackground
                   : change < 0
                   ? AppColors.negative
-                  : AppColors.textSecondary;
+                  : AppColors.textSecondaryOnBackground;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

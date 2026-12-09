@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:get/get.dart';
+import 'package:mobx/mobx.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/app_empty_state.dart';
+import '../../../shared/widgets/quote_observer.dart';
 import '../../../stores/portfolio/portfolio_store.dart';
 import '../widgets/holding_row.dart';
 import '../widgets/portfolio_totals.dart';
@@ -74,10 +76,13 @@ class _HoldingList extends StatelessWidget {
   final PortfolioStore portfolio;
 
   @override
-  Widget build(BuildContext context) => Observer(
+  Widget build(BuildContext context) => QuoteObserver(
     builder: (context) {
       final symbols = portfolio.sortedSymbols;
       if (symbols.isEmpty) return _emptyState();
+      final rows = untracked(
+        () => [for (final symbol in symbols) portfolio.holdings[symbol]!],
+      );
       final indices = {
         for (final (index, symbol) in symbols.indexed) symbol: index,
       };
@@ -85,10 +90,7 @@ class _HoldingList extends StatelessWidget {
         delegate: SliverChildBuilderDelegate(
           (context, index) {
             final symbol = symbols[index];
-            return HoldingRow(
-              key: ValueKey(symbol),
-              holding: portfolio.holdings[symbol]!,
-            );
+            return HoldingRow(key: ValueKey(symbol), holding: rows[index]);
           },
           childCount: symbols.length,
           findChildIndexCallback: (key) =>

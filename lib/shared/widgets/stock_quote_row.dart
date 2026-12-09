@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:mobx/mobx.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -7,6 +6,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/utils/indian_formatters.dart';
 import '../../stores/market/stock_quote_store.dart';
+import 'quote_observer.dart';
 
 class StockQuoteRow extends StatelessWidget {
   const StockQuoteRow({
@@ -98,15 +98,9 @@ class _QuoteValuesState extends State<_QuoteValues>
     duration: const Duration(milliseconds: 95),
     value: 1,
   );
-  late ReactionDisposer _stopReaction;
+  ReactionDisposer? _stopReaction;
   Color _flashColor = Colors.transparent;
-  bool _animate = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _observeTicks();
-  }
+  bool _animate = false;
 
   @override
   void didChangeDependencies() {
@@ -114,23 +108,28 @@ class _QuoteValuesState extends State<_QuoteValues>
     _animate =
         TickerMode.valuesOf(context).enabled &&
         !MediaQuery.disableAnimationsOf(context);
-    if (!_animate) _animation.value = 1;
+    if (_animate) {
+      _stopReaction ??= _observeTicks();
+    } else if (_stopReaction != null) {
+      _stopReaction?.call();
+      _stopReaction = null;
+      _animation.value = 1;
+    }
   }
 
   @override
   void didUpdateWidget(covariant _QuoteValues oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.quote != widget.quote) {
-      _stopReaction();
+      _stopReaction?.call();
       _animation.value = 1;
-      _observeTicks();
+      _stopReaction = _animate ? _observeTicks() : null;
     }
   }
 
-  void _observeTicks() {
+  ReactionDisposer _observeTicks() {
     final quote = widget.quote;
-    _stopReaction = reaction((_) => quote.sequence, (_) {
-      if (!_animate) return;
+    return reaction((_) => quote.sequence, (_) {
       _flashColor = switch (quote.tickDirection) {
         TickDirection.up => AppColors.positive,
         TickDirection.down => AppColors.negative,
@@ -142,7 +141,7 @@ class _QuoteValuesState extends State<_QuoteValues>
 
   @override
   void dispose() {
-    _stopReaction();
+    _stopReaction?.call();
     _animation.dispose();
     super.dispose();
   }
@@ -150,7 +149,7 @@ class _QuoteValuesState extends State<_QuoteValues>
   @override
   Widget build(BuildContext context) => Align(
     alignment: Alignment.centerRight,
-    child: Observer(
+    child: QuoteObserver(
       builder: (context) {
         final quote = widget.quote;
         final change = quote.changePaise;

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart';
 import 'package:zero_two_one/core/constants/app_constants.dart';
 import 'package:zero_two_one/data/models/price_tick.dart';
+import 'package:zero_two_one/data/models/stock.dart';
 import 'package:zero_two_one/data/repositories/market_repository.dart';
 import 'package:zero_two_one/data/services/market_feed/market_feed.dart';
 import 'package:zero_two_one/data/services/market_feed/mock_market_feed.dart';
@@ -25,12 +26,13 @@ void main() {
     fakeAsync((async) {
       var loads = 0;
       final store = MarketStore();
+      final feed = _CountingFeed(MockMarketFeed(random: Random(10)));
       final repository = MarketRepository(
         MockApiService((_) async {
           loads++;
           return fixture;
         }),
-        MockMarketFeed(random: Random(10)),
+        feed,
         store,
       );
       final initialization = repository.initialize();
@@ -72,6 +74,8 @@ void main() {
       async.elapse(const Duration(milliseconds: 20));
       expect(tcs.sequence, 2);
       expect((relianceReads, tcsReads), (1, 1));
+      expect(feed.subscriptions, 1);
+      expect(feed.cancellations, 0);
 
       stopReliance();
       stopTcs();
@@ -79,6 +83,7 @@ void main() {
       async.flushMicrotasks();
       expect(async.periodicTimerCount, 0);
       expect(store.status, MarketStatus.disposed);
+      expect(feed.cancellations, 1);
     });
   });
 
@@ -174,4 +179,40 @@ void main() {
       expect(async.periodicTimerCount, 0);
     });
   });
+}
+
+class _CountingFeed implements MarketFeed {
+  _CountingFeed(this._feed);
+
+  final MarketFeed _feed;
+  int subscriptions = 0;
+  int cancellations = 0;
+
+  @override
+  Stream<PriceTick> get ticks => Stream.multi((controller) {
+    subscriptions++;
+    final subscription = _feed.ticks.listen(controller.addSync);
+    controller.onCancel = () {
+      cancellations++;
+      return subscription.cancel();
+    };
+  });
+
+  @override
+  MarketTickRate get rate => _feed.rate;
+
+  @override
+  void start(List<Stock> stocks) => _feed.start(stocks);
+
+  @override
+  void setRate(MarketTickRate rate) => _feed.setRate(rate);
+
+  @override
+  void pause() => _feed.pause();
+
+  @override
+  void resume() => _feed.resume();
+
+  @override
+  Future<void> dispose() => _feed.dispose();
 }

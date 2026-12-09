@@ -37,7 +37,7 @@ class AppEmptyState extends StatelessWidget {
             Text(
               message,
               style: textTheme.bodyMedium?.copyWith(
-                color: AppColors.textSecondary,
+                color: AppColors.textSecondaryOnBackground,
               ),
               textAlign: TextAlign.center,
             ),

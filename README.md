@@ -24,3 +24,31 @@ The local demo wallet starts at ₹10,00,000 when no trading snapshot exists. Si
 Each holding keeps its exact remaining cost basis in paise. The displayed average rounds to the nearest paise, with halves rounded up. A partial sale allocates the sold cost basis by multiplying the current basis by the sold quantity and dividing by the quantity held, rounding down to whole paise. The rounding remainder stays in the holding. Selling the entire position removes its basis.
 
 Wallet, holdings, and executed orders are stored together as one versioned JSON value in `SharedPreferencesAsync`. The app publishes a fill after the write returns successfully and preserves the prior in-memory snapshot if the write throws. This local preference store offers no guarantee that an acknowledged write survives an immediate crash or power loss. The demo assumes a single app instance writes the snapshot. An unreadable snapshot surfaces an error and is preserved until an explicit reset.
+
+## Developer verification
+
+Run the assignment checks from the project root.
+
+```sh
+flutter pub get
+dart format --output=none --set-exit-if-changed lib test tool
+flutter analyze
+flutter test
+```
+
+For a manual performance check, connect a physical device and run `flutter run --profile -d DEVICE_ID`. Sign in, add scrips, and buy several different stocks. Open the DevTools link from Flutter, then open **Performance**. Select **Stress** in Market Simulation, return to Market, wait for the transition to settle, and record 10 seconds. Repeat for Holdings, and repeat both recordings with **Extreme**. Compare the UI and raster durations with the device’s refresh interval. In a separate diagnostic recording, enable **Track widget builds** to inspect row isolation. Enhanced tracing may affect frame timings. [Flutter DevTools Performance view](https://docs.flutter.dev/tools/devtools/performance)
+
+For a repeatable Android check, run `flutter run --profile --no-resident -d DEVICE_ID -t tool/profile_market.dart`. The benchmark uses ten synthetic holdings and an in-memory demo session. It samples Market and Holdings after a two-second warm-up and prints tick counts, reported frame counts, and UI and raster p95 values. Android storage checks use separate preference keys and a separate secure-storage namespace.
+
+```sh
+adb -s DEVICE_ID logcat -s flutter:I
+```
+
+Wait for `021_NATIVE_STORAGE_READY_FOR_RESTART`, then restart the app process without clearing its data.
+
+```sh
+adb -s DEVICE_ID shell am force-stop com.example.zero_two_one
+adb -s DEVICE_ID shell am start -n com.example.zero_two_one/.MainActivity
+```
+
+The second process checks saved ordering, holdings, wallet, fills, session, MPIN, sign-out, and an explicit trading reset. Look for `021_NATIVE_STORAGE_RESTART_PASS`. Run Flutter again with the default target to reinstall the normal demo entry point.

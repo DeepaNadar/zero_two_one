@@ -35,7 +35,7 @@ class SettingsView extends StatelessWidget {
             tileColor: AppColors.surface,
             leading: Icon(Icons.account_circle_outlined),
             title: Text(MockAuthRepository.username),
-            subtitle: Text('Demo account'),
+            subtitle: Text('Demo account · Simulated trades only'),
           ),
           const Divider(),
           ListTile(

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_mobx/flutter_mobx.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/indian_formatters.dart';
 import '../../../stores/portfolio/portfolio_store.dart';
+import '../../../shared/widgets/quote_observer.dart';
 
 class PortfolioTotals extends StatelessWidget {
   const PortfolioTotals({
@@ -18,7 +18,7 @@ class PortfolioTotals extends StatelessWidget {
   final bool compact;
 
   @override
-  Widget build(BuildContext context) => Observer(
+  Widget build(BuildContext context) => QuoteObserver(
     builder: (context) {
       final theme = Theme.of(context).textTheme;
       final ready = portfolio.walletBalancePaise != null;

@@ -15,7 +15,7 @@ abstract final class AppTheme {
       primary: AppColors.accent,
       surface: AppColors.surface,
       onSurface: AppColors.textPrimary,
-      onSurfaceVariant: AppColors.textSecondary,
+      onSurfaceVariant: AppColors.textSecondaryOnBackground,
       error: AppColors.negative,
     ),
     scaffoldBackgroundColor: AppColors.background,

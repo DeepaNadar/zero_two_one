@@ -56,7 +56,7 @@ class OrderExecutionSummary extends StatelessWidget {
                   child: Text(
                     label,
                     style: theme.bodyMedium?.copyWith(
-                      color: AppColors.textSecondary,
+                      color: AppColors.textSecondaryOnBackground,
                     ),
                   ),
                 ),

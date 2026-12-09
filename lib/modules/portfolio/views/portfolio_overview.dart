@@ -47,7 +47,7 @@ class PortfolioOverview extends StatelessWidget {
                     Text(
                       'Buy a stock to start building your portfolio.',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: AppColors.textSecondaryOnBackground,
                       ),
                     ),
                 ],

@@ -40,7 +40,10 @@ class DashboardView extends GetView<DashboardController> {
             enabled: dashboard.selected == DashboardDestination.market,
             child: const MarketView(),
           ),
-          PortfolioView(holdingsRequests: dashboard.holdingsRequests),
+          TickerMode(
+            enabled: dashboard.selected == DashboardDestination.portfolio,
+            child: PortfolioView(holdingsRequests: dashboard.holdingsRequests),
+          ),
           const OrderBookView(),
         ],
       ),

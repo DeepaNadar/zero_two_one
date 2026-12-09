@@ -65,7 +65,12 @@ class AuthController extends GetxController {
   }
 
   Future<void> enterDigit(int digit) async {
-    if (busy || _digits.length >= AppConstants.mpinLength) return;
+    if (busy ||
+        digit < 0 ||
+        digit > 9 ||
+        _digits.length >= AppConstants.mpinLength) {
+      return;
+    }
     error = null;
     _digits += digit.toString();
     if (_digits.length < AppConstants.mpinLength) {
@@ -107,11 +112,12 @@ class AuthController extends GetxController {
   Future<void> signOut() async {
     await _perform(() async {
       await _repository.endSession();
+      if (isClosed) return;
       // A restored session may still need to read secure storage.
       _show(hasMpin ? AuthStage.unlock : AuthStage.splash);
       Get.offAllNamed<void>(AppRoutes.auth);
     });
-    if (stage == AuthStage.splash) await restore();
+    if (!isClosed && stage == AuthStage.splash) await restore();
   }
 
   Future<void> _startSession() async {
@@ -120,6 +126,7 @@ class AuthController extends GetxController {
   }
 
   void _openDashboard() {
+    if (isClosed) return;
     _show(AuthStage.authenticated);
     Get.offAllNamed<void>(AppRoutes.dashboard);
   }
@@ -131,7 +138,7 @@ class AuthController extends GetxController {
   }
 
   Future<void> _perform(Future<void> Function() action) async {
-    if (busy) return;
+    if (busy || isClosed) return;
     busy = true;
     error = null;
     update();
@@ -141,7 +148,7 @@ class AuthController extends GetxController {
       error = exception.message;
     } finally {
       busy = false;
-      update();
+      if (!isClosed) update();
     }
   }
 }

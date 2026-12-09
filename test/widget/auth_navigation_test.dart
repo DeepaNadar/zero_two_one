@@ -121,6 +121,8 @@ void main() {
     expect(Get.currentRoute, AppRoutes.dashboard);
 
     await closeApp(tester);
+    expect(Get.isRegistered<PortfolioStore>(), isFalse);
+    expect(Get.isRegistered<TradingRepository>(), isFalse);
     Get.reset();
     await launch(tester);
     expect(Get.currentRoute, AppRoutes.dashboard);
@@ -463,7 +465,12 @@ void main() {
       expect(Get.currentRoute, AppRoutes.dashboard);
       await tap(
         tester,
-        find.widgetWithText(ListTile, 'RELIANCE').hitTestable(),
+        find
+            .byWidgetPredicate(
+              (widget) =>
+                  widget is HoldingRow && widget.holding.symbol == 'RELIANCE',
+            )
+            .hitTestable(),
       );
       await tap(tester, find.text('Sell'));
       expect(find.text('2 shares'), findsOneWidget);
@@ -545,6 +552,7 @@ void main() {
           .delegate;
       final original = delegate();
       final tcsElement = tester.element(row('TCS'));
+      final tcsLtp = tester.widget<Text>(find.text('LTP ₹400.00'));
       expect(
         tester.getTopLeft(row('RELIANCE')).dy,
         lessThan(tester.getTopLeft(row('TCS')).dy),
@@ -554,6 +562,7 @@ void main() {
       expect(find.text('LTP ₹110.00'), findsOneWidget);
       expect(find.text('+₹20.00').hitTestable(), findsOneWidget);
       expect(delegate(), same(original));
+      expect(tester.widget<Text>(find.text('LTP ₹400.00')), same(tcsLtp));
 
       tick('TCS', 45000);
       await tester.pumpAndSettle();
