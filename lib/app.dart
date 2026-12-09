@@ -16,7 +16,8 @@ class MyApp extends StatelessWidget {
       title: AppConstants.name,
       theme: AppTheme.light,
       initialBinding: InitialBinding(),
-      initialRoute: AppRoutes.dashboard,
+      initialRoute: AppRoutes.auth,
+      debugShowCheckedModeBanner: false,
       getPages: AppPages.pages,
     );
   }

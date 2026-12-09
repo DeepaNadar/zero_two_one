@@ -1,10 +1,14 @@
 import 'package:get/get.dart';
 
-class DashboardController extends GetxController {
-  int count = 0;
+enum DashboardDestination { watchlist, market, portfolio, orders }
 
-  void increment() {
-    count++;
-    update();
+class DashboardController extends GetxController {
+  DashboardDestination selected = DashboardDestination.watchlist;
+
+  void select(DashboardDestination destination) {
+    if (selected != destination) {
+      selected = destination;
+      update();
+    }
   }
 }

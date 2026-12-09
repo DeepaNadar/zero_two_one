@@ -1,3 +1,5 @@
 abstract final class AppRoutes {
-  static const dashboard = '/';
+  static const auth = '/';
+  static const dashboard = '/dashboard';
+  static const settings = '/settings';
 }

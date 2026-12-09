@@ -1,17 +1,14 @@
-# zero_two_one
+# 021 Trading
 
-A new Flutter project.
+A simulated Indian stock trading app built with Flutter.
 
-## Getting Started
+```sh
+flutter pub get
+flutter run
+```
 
-This project is a starting point for a Flutter application.
+## Demo access
 
-A few resources to get you started if this is your first Flutter project:
+Sign in with username `trader` and password `Trader@123`, then create and confirm a four-digit MPIN. An active demo session resumes after restarting the app. Signing out ends that session and keeps the MPIN for the next login. Use the password fallback if you forget the MPIN.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Authentication is a local demo. The credentials are publicly visible and checked on the device. The session is a local preference, and the MPIN is stored using the platform's secure storage. This flow provides no server-side verification or production account security.
