@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../app/routes/app_routes.dart';
-import '../../../core/constants/app_constants.dart';
 import '../../../shared/widgets/app_scaffold.dart';
 import '../../market/views/market_view.dart';
 import '../../order_book/views/order_book_view.dart';
@@ -20,7 +19,8 @@ class DashboardView extends GetView<DashboardController> {
       title: switch (dashboard.selected) {
         DashboardDestination.watchlist => 'Watchlist',
         DashboardDestination.market => 'Market',
-        _ => AppConstants.name,
+        DashboardDestination.portfolio => 'Portfolio',
+        DashboardDestination.orders => 'Orders',
       },
       actions: [
         IconButton(

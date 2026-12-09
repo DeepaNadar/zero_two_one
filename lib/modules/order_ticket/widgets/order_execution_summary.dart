@@ -30,6 +30,7 @@ class OrderExecutionSummary extends StatelessWidget {
       ('Executed value', IndianFormatters.currency(order.executedValuePaise)),
       ('Order ID', order.id),
       ('Executed at', _timestamp.format(order.executedAt.toLocal())),
+      ('Status', 'Executed'),
       if (balancePaise case final balance?)
         ('Updated wallet balance', IndianFormatters.currency(balance)),
     ];

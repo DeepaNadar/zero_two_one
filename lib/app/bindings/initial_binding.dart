@@ -12,6 +12,7 @@ import '../../data/repositories/mock_auth_repository.dart';
 import '../../data/repositories/trading_repository.dart';
 import '../../modules/auth/controllers/auth_controller.dart';
 import '../../stores/market/market_store.dart';
+import '../../stores/portfolio/portfolio_store.dart';
 
 class InitialBinding extends Bindings {
   InitialBinding(this._market);
@@ -32,6 +33,7 @@ class InitialBinding extends Bindings {
       TradingRepository(Get.find<LocalStorage>(), _market.store),
       permanent: true,
     );
+    Get.put(PortfolioStore(trading, _market.store), permanent: true);
     unawaited(_restoreTrading(trading));
     if (!Get.isRegistered<MockAuthRepository>()) {
       Get.put(

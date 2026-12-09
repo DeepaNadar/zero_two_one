@@ -10,15 +10,19 @@ import 'package:zero_two_one/app/routes/app_routes.dart';
 import 'package:zero_two_one/core/constants/app_constants.dart';
 import 'package:zero_two_one/core/storage/local_storage.dart';
 import 'package:zero_two_one/core/utils/indian_formatters.dart';
+import 'package:zero_two_one/data/models/order_model.dart';
 import 'package:zero_two_one/data/models/price_tick.dart';
+import 'package:zero_two_one/data/models/stock.dart';
 import 'package:zero_two_one/data/repositories/mock_auth_repository.dart';
 import 'package:zero_two_one/data/repositories/market_repository.dart';
 import 'package:zero_two_one/data/repositories/trading_repository.dart';
 import 'package:zero_two_one/data/repositories/watchlist_repository.dart';
 import 'package:zero_two_one/data/services/market_feed/market_feed.dart';
+import 'package:zero_two_one/modules/portfolio/widgets/holding_row.dart';
 import 'package:zero_two_one/modules/watchlist/controllers/watchlist_controller.dart';
 import 'package:zero_two_one/shared/widgets/stock_quote_row.dart';
 import 'package:zero_two_one/stores/market/market_store.dart';
+import 'package:zero_two_one/stores/portfolio/portfolio_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -153,10 +157,10 @@ void main() {
       Finder destination(String label) =>
           find.widgetWithText(NavigationDestination, label);
       await tap(tester, destination('Portfolio'));
-      await tap(tester, find.text('Holdings'));
+      await tap(tester, find.widgetWithText(Tab, 'Holdings'));
       expect(find.text('No holdings').hitTestable(), findsOneWidget);
       await tap(tester, destination('Orders'));
-      await tap(tester, find.text('Executed'));
+      await tap(tester, find.widgetWithText(Tab, 'Executed'));
       expect(find.text('No executed orders').hitTestable(), findsOneWidget);
       await tap(tester, destination('Market'));
       expect(find.text('Simulation paused').hitTestable(), findsOneWidget);
@@ -475,6 +479,194 @@ void main() {
       expect(trading.state!.holdings, isEmpty);
       expect(trading.state!.orders, hasLength(2));
       expect(tester.takeException(), isNull);
+      await closeApp(tester);
+    },
+  );
+
+  testWidgets(
+    'Holdings update values without rebuilding the list until the order changes',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await MockAuthRepository(storage, secure).startSession();
+      await launch(tester);
+      Get.find<MarketRepository>().pause();
+      final market = Get.find<MarketStore>();
+      final trading = Get.find<TradingRepository>();
+      void tick(String symbol, int price) => market.applyTick(
+        PriceTick(
+          symbol: symbol,
+          pricePaise: price,
+          timestamp: DateTime.utc(2026),
+          sequence: market.quotes[symbol]!.sequence + 1,
+        ),
+      );
+      tick('RELIANCE', 10000);
+      tick('TCS', 40000);
+      await trading.placeMarketOrder(
+        symbol: 'RELIANCE',
+        side: OrderSide.buy,
+        quantity: 2,
+      );
+      await trading.placeMarketOrder(
+        symbol: 'TCS',
+        side: OrderSide.buy,
+        quantity: 1,
+      );
+
+      await tap(
+        tester,
+        find.widgetWithText(NavigationDestination, 'Portfolio'),
+      );
+      expect(
+        find.text('Current portfolio value').hitTestable(),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Available wallet balance').hitTestable(),
+        findsOneWidget,
+      );
+      await tap(tester, find.widgetWithText(Tab, 'Holdings'));
+
+      Finder row(String symbol) => find.byWidgetPredicate(
+        (widget) => widget is HoldingRow && widget.key == ValueKey(symbol),
+      );
+      SliverChildDelegate delegate() => tester
+          .widget<SliverList>(
+            find
+                .ancestor(
+                  of: row('RELIANCE'),
+                  matching: find.byType(SliverList),
+                )
+                .first,
+          )
+          .delegate;
+      final original = delegate();
+      final tcsElement = tester.element(row('TCS'));
+      expect(
+        tester.getTopLeft(row('RELIANCE')).dy,
+        lessThan(tester.getTopLeft(row('TCS')).dy),
+      );
+      tick('RELIANCE', 11000);
+      await tester.pumpAndSettle();
+      expect(find.text('LTP ₹110.00'), findsOneWidget);
+      expect(find.text('+₹20.00').hitTestable(), findsOneWidget);
+      expect(delegate(), same(original));
+
+      tick('TCS', 45000);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(row('TCS')).dy,
+        lessThan(tester.getTopLeft(row('RELIANCE')).dy),
+      );
+      expect(tester.element(row('TCS')), same(tcsElement));
+      expect(delegate(), isNot(same(original)));
+
+      await tap(tester, find.byType(DropdownButton<HoldingsSort>));
+      await tap(tester, find.text('Symbol A to Z').last);
+      expect(
+        tester.getTopLeft(row('RELIANCE')).dy,
+        lessThan(tester.getTopLeft(row('TCS')).dy),
+      );
+      await closeApp(tester);
+    },
+  );
+
+  testWidgets(
+    'Executed history groups saved fills by date and keeps execution prices after market ticks',
+    (tester) async {
+      await MockAuthRepository(storage, secure).startSession();
+      final seedMarket = MarketStore()
+        ..registerStocks(const [
+          Stock(
+            symbol: 'RELIANCE',
+            companyName: 'Reliance Industries',
+            exchange: 'NSE',
+            initialPricePaise: 10000,
+            previousClosePaise: 10000,
+          ),
+        ]);
+      var date = DateTime(2026, 12, 8, 10);
+      final seed = TradingRepository(storage, seedMarket, now: () => date);
+      final first = await seed.placeMarketOrder(
+        symbol: 'RELIANCE',
+        side: OrderSide.buy,
+        quantity: 4,
+      );
+      date = DateTime(2026, 12, 10, 10);
+      final second = await seed.placeMarketOrder(
+        symbol: 'RELIANCE',
+        side: OrderSide.buy,
+        quantity: 1,
+      );
+      date = date.add(const Duration(minutes: 1));
+      seedMarket.applyTick(
+        PriceTick(
+          symbol: 'RELIANCE',
+          pricePaise: 11700,
+          timestamp: date,
+          sequence: 1,
+        ),
+      );
+      final latest = await seed.placeMarketOrder(
+        symbol: 'RELIANCE',
+        side: OrderSide.sell,
+        quantity: 2,
+      );
+      await launch(tester);
+      Get.find<MarketRepository>().pause();
+      await tap(tester, find.widgetWithText(NavigationDestination, 'Orders'));
+      expect(find.text('No pending orders').hitTestable(), findsOneWidget);
+      await tap(tester, find.widgetWithText(Tab, 'Executed'));
+
+      expect(find.text('08 Dec 2026').hitTestable(), findsOneWidget);
+      expect(find.text('10 Dec 2026').hitTestable(), findsOneWidget);
+      Finder order(OrderModel order) =>
+          find.byKey(ValueKey(order.id)).hitTestable();
+      expect(
+        tester.getTopLeft(order(latest)).dy,
+        lessThan(tester.getTopLeft(order(second)).dy),
+      );
+      expect(
+        tester.getTopLeft(order(second)).dy,
+        lessThan(tester.getTopLeft(order(first)).dy),
+      );
+      final latestElement = tester.element(order(latest));
+      final market = Get.find<MarketStore>();
+      final quote = market.quotes['RELIANCE']!;
+      market.applyTick(
+        PriceTick(
+          symbol: 'RELIANCE',
+          pricePaise: 20050,
+          timestamp: date,
+          sequence: quote.sequence + 1,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: order(latest), matching: find.text('₹117.00')),
+        findsOneWidget,
+      );
+      expect(tester.element(order(latest)), same(latestElement));
+      await tap(tester, order(latest));
+      expect(Get.currentRoute, AppRoutes.orderDetails);
+      expect(find.text('₹117.00'), findsOneWidget);
+      expect(find.text('₹234.00'), findsOneWidget);
+      expect(find.text('Executed'), findsOneWidget);
+      expect(find.text(latest.id), findsOneWidget);
+
+      await closeApp(tester);
+      Get.reset();
+      await launch(tester);
+      Get.find<MarketRepository>().pause();
+      await tap(tester, find.widgetWithText(NavigationDestination, 'Orders'));
+      await tap(tester, find.widgetWithText(Tab, 'Executed'));
+      expect(
+        find.descendant(of: order(latest), matching: find.text('₹117.00')),
+        findsOneWidget,
+      );
       await closeApp(tester);
     },
   );

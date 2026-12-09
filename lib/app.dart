@@ -14,6 +14,7 @@ import 'data/repositories/trading_repository.dart';
 import 'data/services/market_feed/mock_market_feed.dart';
 import 'data/services/mock_api_service.dart';
 import 'stores/market/market_store.dart';
+import 'stores/portfolio/portfolio_store.dart';
 
 class MyApp extends StatefulWidget {
   const MyApp({super.key});
@@ -34,6 +35,8 @@ class _MyAppState extends State<MyApp> {
   void dispose() {
     if (Get.isRegistered<MarketRepository>() &&
         identical(Get.find<MarketRepository>(), _market)) {
+      Get.find<PortfolioStore>().dispose();
+      Get.delete<PortfolioStore>(force: true);
       Get.delete<MarketRepository>(force: true);
       Get.delete<MarketStore>(force: true);
       Get.delete<TradingRepository>(force: true);

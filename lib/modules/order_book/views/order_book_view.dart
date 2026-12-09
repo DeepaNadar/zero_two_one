@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../shared/widgets/app_empty_state.dart';
 import '../../../shared/widgets/dashboard_panel.dart';
 import '../../../shared/widgets/underline_tab_bar.dart';
+import 'executed_orders_view.dart';
 
 class OrderBookView extends StatelessWidget {
   const OrderBookView({super.key});
@@ -24,14 +25,7 @@ class OrderBookView extends StatelessWidget {
                   message: 'Market orders execute immediately.',
                 ),
               ),
-              DashboardPanel(
-                storageKey: 'executed',
-                child: AppEmptyState(
-                  icon: Icons.receipt_long_outlined,
-                  title: 'No executed orders',
-                  message: 'Your completed trades will appear here.',
-                ),
-              ),
+              ExecutedOrdersView(),
             ],
           ),
         ),
