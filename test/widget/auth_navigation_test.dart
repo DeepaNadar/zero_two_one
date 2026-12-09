@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -11,6 +13,7 @@ import 'package:zero_two_one/core/utils/indian_formatters.dart';
 import 'package:zero_two_one/data/models/price_tick.dart';
 import 'package:zero_two_one/data/repositories/mock_auth_repository.dart';
 import 'package:zero_two_one/data/repositories/market_repository.dart';
+import 'package:zero_two_one/data/repositories/trading_repository.dart';
 import 'package:zero_two_one/data/repositories/watchlist_repository.dart';
 import 'package:zero_two_one/data/services/market_feed/market_feed.dart';
 import 'package:zero_two_one/modules/watchlist/controllers/watchlist_controller.dart';
@@ -353,6 +356,129 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Ticket reacts to price and quantity, then confirms the saved fill and opens holdings',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      await MockAuthRepository(storage, secure).startSession();
+      await launch(tester);
+      Get.find<MarketRepository>().pause();
+      await tap(tester, find.widgetWithText(NavigationDestination, 'Market'));
+      await tap(tester, find.text('RELIANCE').hitTestable());
+      expect(find.text('Reliance Industries'), findsOneWidget);
+      expect(find.text('₹10,00,000.00'), findsOneWidget);
+
+      final trading = Get.find<TradingRepository>();
+      final market = Get.find<MarketStore>();
+      final quote = market.quotes['RELIANCE']!;
+      void tick(int paise) => market.applyTick(
+        PriceTick(
+          symbol: 'RELIANCE',
+          pricePaise: paise,
+          timestamp: DateTime.utc(2026),
+          sequence: quote.sequence + 1,
+        ),
+      );
+
+      final quantity = find.byType(TextField);
+      await tester.ensureVisible(quantity);
+      await tester.showKeyboard(quantity);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        quantity,
+        80,
+        scrollable: find.byType(Scrollable).first,
+      );
+      for (final (input, error) in [
+        ('', 'Enter a quantity.'),
+        ('0', 'Enter a positive whole-number quantity.'),
+        ('-1', 'Enter a positive whole-number quantity.'),
+        ('1.5', 'Enter a positive whole-number quantity.'),
+        ('1000001', 'Maximum order quantity is 10,00,000.'),
+      ]) {
+        await tester.enterText(quantity, input);
+        await tester.pumpAndSettle();
+        expect(find.text(error), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      await tester.enterText(quantity, '1000000');
+      await tap(tester, find.widgetWithText(FilledButton, 'Place buy order'));
+      expect(find.text('Insufficient wallet balance.'), findsOneWidget);
+      expect(trading.state!.orders, isEmpty);
+
+      await tester.enterText(quantity, '1');
+      await tester.pumpAndSettle();
+      await tap(tester, find.byTooltip('Increase quantity'));
+      expect(tester.widget<TextField>(quantity).controller!.text, '2');
+      tick(13777);
+      await tester.pumpAndSettle();
+      expect(find.text('₹137.77'), findsOneWidget);
+      expect(find.text('₹275.54'), findsOneWidget);
+
+      final gate = Completer<void>();
+      storage.beforeWrite = () => gate.future;
+      await tester.tap(find.widgetWithText(FilledButton, 'Place buy order'));
+      await tester.pump();
+      expect(Get.currentRoute, AppRoutes.orderTicket);
+      expect(
+        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+        isNull,
+      );
+      expect(trading.state!.orders, isEmpty);
+      tick(19999);
+      await tester.pump();
+      gate.complete();
+      storage.beforeWrite = null;
+      await tester.pumpAndSettle();
+      expect(Get.currentRoute, AppRoutes.orderConfirmation);
+      expect(find.text('Order executed'), findsOneWidget);
+      expect(find.text('₹137.77'), findsOneWidget);
+      expect(find.text('₹275.54'), findsOneWidget);
+      expect(find.text('₹199.99'), findsNothing);
+      expect(find.text('₹9,99,724.46'), findsOneWidget);
+
+      final details = find.text('View order details');
+      await tester.scrollUntilVisible(
+        details,
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tap(tester, details);
+      expect(Get.currentRoute, AppRoutes.orderDetails);
+      expect(find.text(trading.state!.orders.single.id), findsOneWidget);
+      Get.back<void>();
+      await tester.pumpAndSettle();
+      await tap(tester, find.text('View holdings'));
+      expect(Get.currentRoute, AppRoutes.dashboard);
+      await tap(
+        tester,
+        find.widgetWithText(ListTile, 'RELIANCE').hitTestable(),
+      );
+      await tap(tester, find.text('Sell'));
+      expect(find.text('2 shares'), findsOneWidget);
+      await tester.enterText(quantity, '3');
+      await tap(tester, find.widgetWithText(FilledButton, 'Place sell order'));
+      expect(
+        find.text('Insufficient holdings for this sell order.'),
+        findsOneWidget,
+      );
+      await tester.enterText(quantity, '2');
+      await tap(tester, find.widgetWithText(FilledButton, 'Place sell order'));
+      expect(find.text('Order executed'), findsOneWidget);
+      expect(trading.state!.holdings, isEmpty);
+      expect(trading.state!.orders, hasLength(2));
+      expect(tester.takeException(), isNull);
+      await closeApp(tester);
+    },
+  );
+
   testWidgets('Market settings control the same feed across navigation', (
     tester,
   ) async {
@@ -389,12 +515,14 @@ void main() {
 
 class _MemoryStorage implements LocalStorage {
   final _values = <String, String>{};
+  Future<void> Function()? beforeWrite;
 
   @override
   Future<String?> read(String key) async => _values[key];
 
   @override
   Future<void> write(String key, String value) async {
+    await beforeWrite?.call();
     _values[key] = value;
   }
 

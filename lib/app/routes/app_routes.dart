@@ -8,4 +8,8 @@ abstract final class AppRoutes {
 
   /// Expects the stock symbol as a String in route arguments.
   static const orderTicket = '/orders/ticket';
+  static const orderConfirmation = '/orders/confirmation';
+
+  /// Expects the executed order ID as a String in route arguments.
+  static const orderDetails = '/orders/details';
 }

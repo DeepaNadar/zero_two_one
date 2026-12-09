@@ -3,14 +3,19 @@ import 'package:flutter/material.dart';
 import '../../../shared/widgets/app_empty_state.dart';
 import '../../../shared/widgets/dashboard_panel.dart';
 import '../../../shared/widgets/underline_tab_bar.dart';
+import 'holdings_view.dart';
 
 class PortfolioView extends StatelessWidget {
-  const PortfolioView({super.key});
+  const PortfolioView({super.key, this.holdingsRequests = 0});
+
+  final int holdingsRequests;
 
   @override
-  Widget build(BuildContext context) => const DefaultTabController(
+  Widget build(BuildContext context) => DefaultTabController(
+    key: ValueKey(holdingsRequests),
     length: 2,
-    child: Column(
+    initialIndex: holdingsRequests == 0 ? 0 : 1,
+    child: const Column(
       children: [
         UnderlineTabBar(labels: ['Portfolio', 'Holdings']),
         Expanded(
@@ -24,14 +29,7 @@ class PortfolioView extends StatelessWidget {
                   message: 'Your invested value and P&L will appear here.',
                 ),
               ),
-              DashboardPanel(
-                storageKey: 'holdings',
-                child: AppEmptyState(
-                  icon: Icons.inventory_2_outlined,
-                  title: 'No holdings',
-                  message: 'Stocks you buy will appear here.',
-                ),
-              ),
+              HoldingsView(),
             ],
           ),
         ),

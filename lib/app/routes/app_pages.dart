@@ -5,6 +5,9 @@ import '../../modules/auth/controllers/auth_controller.dart';
 import '../../modules/auth/views/auth_view.dart';
 import '../../modules/dashboard/bindings/dashboard_binding.dart';
 import '../../modules/dashboard/views/dashboard_view.dart';
+import '../../modules/order_ticket/controllers/order_ticket_controller.dart';
+import '../../modules/order_ticket/views/order_confirmation_view.dart';
+import '../../modules/order_ticket/views/order_details_view.dart';
 import '../../modules/order_ticket/views/order_ticket_view.dart';
 import '../../modules/settings/views/settings_view.dart';
 import '../../modules/watchlist/controllers/stock_picker_controller.dart';
@@ -70,6 +73,25 @@ abstract final class AppPages {
     GetPage(
       name: AppRoutes.orderTicket,
       page: OrderTicketView.new,
+      binding: BindingsBuilder(() {
+        final symbol = Get.arguments;
+        Get.lazyPut(
+          () => OrderTicketController(
+            Get.find(),
+            symbol is String ? symbol : null,
+          ),
+        );
+      }),
+      middlewares: [_RequireSession()],
+    ),
+    GetPage(
+      name: AppRoutes.orderConfirmation,
+      page: OrderConfirmationView.new,
+      middlewares: [_RequireSession()],
+    ),
+    GetPage(
+      name: AppRoutes.orderDetails,
+      page: OrderDetailsView.new,
       middlewares: [_RequireSession()],
     ),
   ];

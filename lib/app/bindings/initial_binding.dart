@@ -6,8 +6,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/storage/local_storage.dart';
 import '../../core/storage/preferences_storage.dart';
+import '../../core/errors/app_exception.dart';
 import '../../data/repositories/market_repository.dart';
 import '../../data/repositories/mock_auth_repository.dart';
+import '../../data/repositories/trading_repository.dart';
 import '../../modules/auth/controllers/auth_controller.dart';
 import '../../stores/market/market_store.dart';
 
@@ -26,6 +28,11 @@ class InitialBinding extends Bindings {
       () => PreferencesStorage(SharedPreferencesAsync()),
       fenix: true,
     );
+    final trading = Get.put(
+      TradingRepository(Get.find<LocalStorage>(), _market.store),
+      permanent: true,
+    );
+    unawaited(_restoreTrading(trading));
     if (!Get.isRegistered<MockAuthRepository>()) {
       Get.put(
         MockAuthRepository(
@@ -38,5 +45,13 @@ class InitialBinding extends Bindings {
       );
     }
     Get.put(AuthController(Get.find<MockAuthRepository>()), permanent: true);
+  }
+
+  Future<void> _restoreTrading(TradingRepository trading) async {
+    try {
+      await trading.initialize();
+    } on StorageException {
+      // The repository exposes the error to screens that use trading data.
+    }
   }
 }
