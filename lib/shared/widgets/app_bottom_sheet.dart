@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_spacing.dart';
 
 abstract final class AppBottomSheet {
-  static Future<void> show(
+  static Future<T?> show<T>(
     BuildContext context, {
     required String title,
     required Widget child,
-  }) => showModalBottomSheet<void>(
+  }) => showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

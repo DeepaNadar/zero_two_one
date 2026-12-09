@@ -3,9 +3,8 @@ import 'package:get/get.dart';
 
 import '../../../app/routes/app_routes.dart';
 import '../../../core/constants/app_constants.dart';
-import '../../../shared/widgets/app_empty_state.dart';
 import '../../../shared/widgets/app_scaffold.dart';
-import '../../../shared/widgets/dashboard_panel.dart';
+import '../../market/views/market_view.dart';
 import '../../order_book/views/order_book_view.dart';
 import '../../portfolio/views/portfolio_view.dart';
 import '../../watchlist/views/watchlist_view.dart';
@@ -18,7 +17,11 @@ class DashboardView extends GetView<DashboardController> {
   @override
   Widget build(BuildContext context) => GetBuilder<DashboardController>(
     builder: (dashboard) => AppScaffold(
-      title: AppConstants.name,
+      title: switch (dashboard.selected) {
+        DashboardDestination.watchlist => 'Watchlist',
+        DashboardDestination.market => 'Market',
+        _ => AppConstants.name,
+      },
       actions: [
         IconButton(
           tooltip: 'Profile and settings',
@@ -28,18 +31,17 @@ class DashboardView extends GetView<DashboardController> {
       ],
       body: IndexedStack(
         index: dashboard.selected.index,
-        children: const [
-          WatchlistView(),
-          DashboardPanel(
-            storageKey: 'market',
-            child: AppEmptyState(
-              icon: Icons.show_chart,
-              title: 'Market quotes',
-              message: 'Live quotes will appear here.',
-            ),
+        children: [
+          TickerMode(
+            enabled: dashboard.selected == DashboardDestination.watchlist,
+            child: const WatchlistView(),
           ),
-          PortfolioView(),
-          OrderBookView(),
+          TickerMode(
+            enabled: dashboard.selected == DashboardDestination.market,
+            child: const MarketView(),
+          ),
+          const PortfolioView(),
+          const OrderBookView(),
         ],
       ),
       bottomNavigationBar: DashboardNavigationBar(

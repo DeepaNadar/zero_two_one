@@ -7,8 +7,14 @@ import 'package:zero_two_one/app.dart';
 import 'package:zero_two_one/app/routes/app_routes.dart';
 import 'package:zero_two_one/core/constants/app_constants.dart';
 import 'package:zero_two_one/core/storage/local_storage.dart';
+import 'package:zero_two_one/core/utils/indian_formatters.dart';
+import 'package:zero_two_one/data/models/price_tick.dart';
 import 'package:zero_two_one/data/repositories/mock_auth_repository.dart';
+import 'package:zero_two_one/data/repositories/market_repository.dart';
+import 'package:zero_two_one/data/repositories/watchlist_repository.dart';
 import 'package:zero_two_one/data/services/market_feed/market_feed.dart';
+import 'package:zero_two_one/modules/watchlist/controllers/watchlist_controller.dart';
+import 'package:zero_two_one/shared/widgets/stock_quote_row.dart';
 import 'package:zero_two_one/stores/market/market_store.dart';
 
 void main() {
@@ -37,6 +43,7 @@ void main() {
           ? fixture
           : null,
     );
+    Get.put<LocalStorage>(storage, permanent: true);
     Get.put(MockAuthRepository(storage, secure), permanent: true);
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
@@ -126,10 +133,12 @@ void main() {
   });
 
   testWidgets(
-    'Dashboard retains internal selections and exposes watchlist actions',
+    'Dashboard retains internal selections across Watchlist and Market',
     (tester) async {
       await MockAuthRepository(storage, secure).startSession();
       await launch(tester);
+      Get.find<MarketRepository>().pause();
+      await tester.pumpAndSettle();
 
       final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
       expect(
@@ -138,25 +147,6 @@ void main() {
         ),
         ['Watchlist', 'Market', 'Portfolio', 'Orders'],
       );
-      await tap(tester, find.text('Search or add scrips'));
-      expect(
-        find.textContaining('Scrip search will be available'),
-        findsOneWidget,
-      );
-      Navigator.of(
-        tester.element(find.textContaining('Scrip search will be available')),
-      ).pop();
-      await tester.pumpAndSettle();
-      await tap(tester, find.text('Watchlist 2'));
-      await tap(tester, find.byTooltip('Edit active watchlist'));
-      expect(find.text('Edit Watchlist 2'), findsOneWidget);
-      Navigator.of(tester.element(find.text('Edit Watchlist 2'))).pop();
-      await tester.pumpAndSettle();
-      await tap(tester, find.byTooltip('Manage all watchlists'));
-      expect(find.text('Manage watchlists'), findsOneWidget);
-      Navigator.of(tester.element(find.text('Manage watchlists'))).pop();
-      await tester.pumpAndSettle();
-
       Finder destination(String label) =>
           find.widgetWithText(NavigationDestination, label);
       await tap(tester, destination('Portfolio'));
@@ -166,14 +156,199 @@ void main() {
       await tap(tester, find.text('Executed'));
       expect(find.text('No executed orders').hitTestable(), findsOneWidget);
       await tap(tester, destination('Market'));
-      expect(find.text('Market quotes').hitTestable(), findsOneWidget);
+      expect(find.text('Simulation paused').hitTestable(), findsOneWidget);
       await tap(tester, destination('Portfolio'));
       expect(find.text('No holdings').hitTestable(), findsOneWidget);
       await tap(tester, destination('Orders'));
       expect(find.text('No executed orders').hitTestable(), findsOneWidget);
       await tap(tester, destination('Watchlist'));
-      await tap(tester, find.byTooltip('Edit active watchlist'));
-      expect(find.text('Edit Watchlist 2'), findsOneWidget);
+      expect(find.text('No scrips yet').hitTestable(), findsOneWidget);
+      await closeApp(tester);
+    },
+  );
+
+  testWidgets('Manages watchlists, picks scrips and discards an edit', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 600);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+    await MockAuthRepository(storage, secure).startSession();
+    await launch(tester);
+    Get.find<MarketRepository>().pause();
+    await tester.pumpAndSettle();
+
+    await tap(tester, find.byTooltip('Manage watchlists'));
+    await tap(tester, find.byTooltip('Rename Watchlist 1'));
+    await tester.enterText(find.byType(TextFormField), 'Core');
+    await tap(tester, find.widgetWithText(FilledButton, 'Rename'));
+    await tap(tester, find.text('Create watchlist'));
+    await tester.enterText(find.byType(TextFormField), 'Swing');
+    await tap(tester, find.widgetWithText(FilledButton, 'Create'));
+    tester
+        .widget<ReorderableListView>(find.byType(ReorderableListView))
+        .onReorder(1, 0);
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('Done'));
+    final saved = Get.find<WatchlistController>();
+    expect(saved.lists.map((list) => list.name), ['Swing', 'Core']);
+    expect(saved.active!.name, 'Core');
+
+    await tap(tester, find.text('Search and add scrips'));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 250);
+    await tester.pumpAndSettle();
+    final search = find.byType(TextField);
+    await tester.enterText(search, 'Reliance Industries');
+    await tester.pumpAndSettle();
+    await tap(tester, find.byTooltip('Select RELIANCE'));
+    await tester.enterText(search, 'does not match');
+    await tester.pumpAndSettle();
+    expect(find.text('No matching stocks'), findsOneWidget);
+    await tester.enterText(search, 'TCS');
+    await tester.pumpAndSettle();
+    await tap(tester, find.byTooltip('Select TCS'));
+    expect(find.text('2 selected'), findsOneWidget);
+    await tap(tester, find.text('Add selected scrips'));
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(saved.active!.symbols, ['RELIANCE', 'TCS']);
+    expect(find.text('2 scrips').hitTestable(), findsOneWidget);
+
+    await tap(tester, find.text('Edit').hitTestable());
+    await tap(tester, find.text('Add scrips'));
+    expect(find.text('Added'), findsNWidgets(2));
+    Get.back<void>();
+    await tester.pumpAndSettle();
+    await tap(tester, find.byTooltip('Remove RELIANCE'));
+    await tap(tester, find.widgetWithText(TextButton, 'Cancel'));
+    expect(find.text('Discard changes?'), findsOneWidget);
+    await tap(tester, find.text('Discard'));
+    expect(saved.active!.symbols, ['RELIANCE', 'TCS']);
+
+    await tap(tester, find.byTooltip('Manage watchlists'));
+    await tap(tester, find.byTooltip('Delete Core'));
+    await tap(tester, find.widgetWithText(TextButton, 'Delete'));
+    await tap(tester, find.text('Done'));
+    expect(saved.active!.name, 'Swing');
+    expect(tester.takeException(), isNull);
+    await closeApp(tester);
+    Get.reset();
+    await launch(tester);
+    expect(Get.find<WatchlistController>().lists.single.name, 'Swing');
+    await closeApp(tester);
+  });
+
+  testWidgets(
+    'Reordered rows keep the correct quote shared across watchlists and Market',
+    (tester) async {
+      await MockAuthRepository(storage, secure).startSession();
+      final repository = WatchlistRepository(storage);
+      await repository.save([
+        repository.create('Core').copyWith(symbols: ['RELIANCE', 'TCS']),
+        repository.create('Swing').copyWith(symbols: ['TCS']),
+      ]);
+      await launch(tester);
+      Get.find<MarketRepository>().pause();
+      await tester.pumpAndSettle();
+      final store = Get.find<MarketStore>();
+      final tcs = store.quotes['TCS']!;
+      final reliance = store.quotes['RELIANCE']!;
+
+      Finder row(String symbol) => find
+          .byWidgetPredicate(
+            (widget) =>
+                widget is StockQuoteRow && widget.key == ValueKey(symbol),
+          )
+          .hitTestable();
+      StockQuoteRow quoteRow(String symbol) =>
+          tester.widget<StockQuoteRow>(row(symbol));
+      final oldElement = tester.element(row('TCS'));
+      await tap(tester, find.text('Edit').hitTestable());
+      final handles = find.byType(ReorderableDragStartListener);
+      final rowDistance =
+          tester.getCenter(handles.last).dy -
+          tester.getCenter(handles.first).dy;
+      final drag = await tester.startGesture(tester.getCenter(handles.last));
+      await drag.moveBy(const Offset(0, -25));
+      await tester.pump(const Duration(milliseconds: 200));
+      await drag.moveBy(Offset(0, 26 - rowDistance));
+      await tester.pump(const Duration(milliseconds: 200));
+      await drag.up();
+      await tester.pumpAndSettle();
+      await tap(tester, find.text('Save changes'));
+      expect(
+        tester.getTopLeft(row('TCS')).dy,
+        lessThan(tester.getTopLeft(row('RELIANCE')).dy),
+      );
+      expect(tester.element(row('TCS')), same(oldElement));
+      expect(quoteRow('TCS').quote, same(tcs));
+      expect(quoteRow('RELIANCE').quote, same(reliance));
+
+      void tick(int price) => store.applyTick(
+        PriceTick(
+          symbol: 'TCS',
+          pricePaise: price,
+          sequence: tcs.sequence + 1,
+          timestamp: DateTime.utc(2026),
+        ),
+      );
+      Finder price(int paise) => find.descendant(
+        of: row('TCS'),
+        matching: find.text(IndianFormatters.currency(paise)),
+      );
+      double flashAlpha() {
+        final decoration =
+            tester
+                    .widget<DecoratedBox>(
+                      find.descendant(
+                        of: row('TCS'),
+                        matching: find.byWidgetPredicate(
+                          (widget) =>
+                              widget is DecoratedBox &&
+                              widget.decoration is BoxDecoration &&
+                              (widget.decoration as BoxDecoration)
+                                      .borderRadius ==
+                                  BorderRadius.circular(4),
+                        ),
+                      ),
+                    )
+                    .decoration
+                as BoxDecoration;
+        return decoration.color!.a;
+      }
+
+      final next = tcs.ltpPaise + 100;
+      tick(next);
+      await tester.pump();
+      expect(price(next), findsOneWidget);
+      expect(flashAlpha(), greaterThan(0));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(flashAlpha(), 0);
+      tick(next + 100);
+      await tester.pump();
+      expect(flashAlpha(), greaterThan(0));
+      await tester.pumpAndSettle();
+
+      await tap(tester, find.text('Swing').hitTestable());
+      expect(quoteRow('TCS').quote, same(tcs));
+      expect(price(next + 100), findsOneWidget);
+      await tap(tester, find.widgetWithText(NavigationDestination, 'Market'));
+      expect(quoteRow('TCS').quote, same(tcs));
+      await tap(
+        tester,
+        find.byTooltip('Add RELIANCE to watchlist').hitTestable(),
+      );
+      await tap(tester, find.widgetWithText(ListTile, 'Swing'));
+      await tap(
+        tester,
+        find.widgetWithText(NavigationDestination, 'Watchlist'),
+      );
+      expect(quoteRow('RELIANCE').quote, same(reliance));
+      await tap(tester, find.text('RELIANCE').hitTestable());
+      expect(Get.currentRoute, AppRoutes.orderTicket);
+      expect(find.text('RELIANCE').hitTestable(), findsOneWidget);
       await closeApp(tester);
     },
   );

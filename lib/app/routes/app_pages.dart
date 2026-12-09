@@ -5,7 +5,13 @@ import '../../modules/auth/controllers/auth_controller.dart';
 import '../../modules/auth/views/auth_view.dart';
 import '../../modules/dashboard/bindings/dashboard_binding.dart';
 import '../../modules/dashboard/views/dashboard_view.dart';
+import '../../modules/order_ticket/views/order_ticket_view.dart';
 import '../../modules/settings/views/settings_view.dart';
+import '../../modules/watchlist/controllers/stock_picker_controller.dart';
+import '../../modules/watchlist/controllers/watchlist_draft_controller.dart';
+import '../../modules/watchlist/views/edit_watchlist_view.dart';
+import '../../modules/watchlist/views/manage_watchlists_view.dart';
+import '../../modules/watchlist/views/stock_picker_view.dart';
 import 'app_routes.dart';
 
 abstract final class AppPages {
@@ -20,6 +26,50 @@ abstract final class AppPages {
     GetPage(
       name: AppRoutes.settings,
       page: SettingsView.new,
+      middlewares: [_RequireSession()],
+    ),
+    GetPage(
+      name: AppRoutes.manageWatchlists,
+      page: ManageWatchlistsView.new,
+      binding: BindingsBuilder(() {
+        Get.lazyPut(
+          () => WatchlistDraftController(Get.find()),
+          tag: AppRoutes.manageWatchlists,
+        );
+      }),
+      middlewares: [_RequireSession()],
+    ),
+    GetPage(
+      name: AppRoutes.editWatchlist,
+      page: EditWatchlistView.new,
+      binding: BindingsBuilder(() {
+        final id = Get.arguments;
+        Get.lazyPut(
+          () => WatchlistDraftController(
+            Get.find(),
+            editId: id is String ? id : null,
+          ),
+          tag: AppRoutes.editWatchlist,
+        );
+      }),
+      middlewares: [_RequireSession()],
+    ),
+    GetPage(
+      name: AppRoutes.stockPicker,
+      page: StockPickerView.new,
+      binding: BindingsBuilder(() {
+        final existing = Get.arguments;
+        Get.lazyPut(
+          () => StockPickerController(
+            existing is Iterable<String> ? existing : const [],
+          ),
+        );
+      }),
+      middlewares: [_RequireSession()],
+    ),
+    GetPage(
+      name: AppRoutes.orderTicket,
+      page: OrderTicketView.new,
       middlewares: [_RequireSession()],
     ),
   ];
