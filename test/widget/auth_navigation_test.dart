@@ -1,15 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:zero_two_one/app.dart';
 import 'package:zero_two_one/app/routes/app_routes.dart';
+import 'package:zero_two_one/core/constants/app_constants.dart';
 import 'package:zero_two_one/core/storage/local_storage.dart';
 import 'package:zero_two_one/data/repositories/mock_auth_repository.dart';
+import 'package:zero_two_one/data/services/market_feed/market_feed.dart';
+import 'package:zero_two_one/stores/market/market_store.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late _MemoryStorage storage;
+  late ByteData fixture;
   const secure = FlutterSecureStorage();
+
+  setUpAll(() async {
+    fixture = await rootBundle.load(AppConstants.stockFixture);
+  });
 
   setUp(() {
     storage = _MemoryStorage();
@@ -18,8 +28,22 @@ void main() {
   tearDown(Get.reset);
 
   Future<void> launch(WidgetTester tester) async {
+    rootBundle.evict(AppConstants.stockFixture);
+    tester.binding.defaultBinaryMessenger.setMockMessageHandler(
+      'flutter/assets',
+      (message) async =>
+          const StringCodec().decodeMessage(message) ==
+              AppConstants.stockFixture
+          ? fixture
+          : null,
+    );
     Get.put(MockAuthRepository(storage, secure), permanent: true);
     await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> closeApp(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   }
 
@@ -82,8 +106,7 @@ void main() {
     await enterMpin(tester, '0123');
     expect(Get.currentRoute, AppRoutes.dashboard);
 
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpAndSettle();
+    await closeApp(tester);
     Get.reset();
     await launch(tester);
     expect(Get.currentRoute, AppRoutes.dashboard);
@@ -99,6 +122,7 @@ void main() {
     await passwordLogin(tester, 'Trader@123');
     expect(Get.currentRoute, AppRoutes.dashboard);
     expect(tester.takeException(), isNull);
+    await closeApp(tester);
   });
 
   testWidgets(
@@ -150,8 +174,42 @@ void main() {
       await tap(tester, destination('Watchlist'));
       await tap(tester, find.byTooltip('Edit active watchlist'));
       expect(find.text('Edit Watchlist 2'), findsOneWidget);
+      await closeApp(tester);
     },
   );
+
+  testWidgets('Market settings control the same feed across navigation', (
+    tester,
+  ) async {
+    await MockAuthRepository(storage, secure).startSession();
+    await launch(tester);
+    final store = Get.find<MarketStore>();
+    expect(store.status, MarketStatus.running, reason: store.error);
+    final quote = store.quotes['RELIANCE']!;
+    await tap(tester, find.byTooltip('Profile and settings'));
+    expect(find.text('Market Simulation'), findsOneWidget);
+    expect(find.text('Running'), findsOneWidget);
+    expect(find.text('10 ticks/sec'), findsOneWidget);
+
+    await tap(tester, find.widgetWithText(TextButton, 'Pause'));
+    final pausedAt = quote.sequence;
+    expect(find.text('Paused'), findsOneWidget);
+
+    await tap(tester, find.byType(DropdownButton<MarketTickRate>));
+    await tap(tester, find.text('Stress · 5/sec per stock').last);
+    expect(find.text('50 ticks/sec'), findsOneWidget);
+    expect(quote.sequence, pausedAt);
+
+    await tap(tester, find.widgetWithText(TextButton, 'Resume'));
+    Get.back<void>();
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+    expect(Get.currentRoute, AppRoutes.dashboard);
+    expect(Get.find<MarketStore>().quotes['RELIANCE'], same(quote));
+    expect(quote.sequence, greaterThan(pausedAt));
+    await closeApp(tester);
+    expect(store.status, MarketStatus.disposed);
+  });
 }
 
 class _MemoryStorage implements LocalStorage {

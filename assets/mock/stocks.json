@@ -1,12 +1,12 @@
 [
-  {"symbol":"RELIANCE","ltpPaise":142530,"previousClosePaise":141285},
-  {"symbol":"TCS","ltpPaise":362140,"previousClosePaise":364075},
-  {"symbol":"INFY","ltpPaise":154865,"previousClosePaise":153320},
-  {"symbol":"HDFCBANK","ltpPaise":96735,"previousClosePaise":96180},
-  {"symbol":"ICICIBANK","ltpPaise":137245,"previousClosePaise":136890},
-  {"symbol":"SBIN","ltpPaise":82460,"previousClosePaise":82975},
-  {"symbol":"ITC","ltpPaise":41735,"previousClosePaise":41590},
-  {"symbol":"LT","ltpPaise":371280,"previousClosePaise":368530},
-  {"symbol":"BHARTIARTL","ltpPaise":189665,"previousClosePaise":191235},
-  {"symbol":"AXISBANK","ltpPaise":112435,"previousClosePaise":111870}
+  {"symbol":"RELIANCE","companyName":"Reliance Industries","exchange":"NSE","initialPricePaise":142530,"previousClosePaise":141285},
+  {"symbol":"TCS","companyName":"Tata Consultancy Services","exchange":"NSE","initialPricePaise":362140,"previousClosePaise":364075},
+  {"symbol":"INFY","companyName":"Infosys","exchange":"NSE","initialPricePaise":154865,"previousClosePaise":153320},
+  {"symbol":"HDFCBANK","companyName":"HDFC Bank","exchange":"NSE","initialPricePaise":96735,"previousClosePaise":96180},
+  {"symbol":"ICICIBANK","companyName":"ICICI Bank","exchange":"NSE","initialPricePaise":137245,"previousClosePaise":136890},
+  {"symbol":"SBIN","companyName":"State Bank of India","exchange":"NSE","initialPricePaise":82460,"previousClosePaise":82975},
+  {"symbol":"ITC","companyName":"ITC","exchange":"NSE","initialPricePaise":41735,"previousClosePaise":41590},
+  {"symbol":"LT","companyName":"Larsen & Toubro","exchange":"NSE","initialPricePaise":371280,"previousClosePaise":368530},
+  {"symbol":"BHARTIARTL","companyName":"Bharti Airtel","exchange":"NSE","initialPricePaise":189665,"previousClosePaise":191235},
+  {"symbol":"AXISBANK","companyName":"Axis Bank","exchange":"NSE","initialPricePaise":112435,"previousClosePaise":111870}
 ]

@@ -7,6 +7,7 @@ import '../../../data/repositories/mock_auth_repository.dart';
 import '../../../shared/widgets/app_dialog.dart';
 import '../../../shared/widgets/app_scaffold.dart';
 import '../../auth/controllers/auth_controller.dart';
+import '../widgets/market_simulation_settings.dart';
 
 class SettingsView extends StatelessWidget {
   const SettingsView({super.key});
@@ -62,6 +63,7 @@ class SettingsView extends StatelessWidget {
                 ),
               ),
             ),
+          const MarketSimulationSettings(),
         ],
       ),
     ),
