@@ -6,14 +6,27 @@
 // tree, read text, and verify that the values of widget properties are correct.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:zero_two_one/main.dart';
+import 'package:get/get.dart';
+import 'package:zero_two_one/app.dart';
+import 'package:zero_two_one/app/routes/app_routes.dart';
+import 'package:zero_two_one/core/constants/app_constants.dart';
+import 'package:zero_two_one/core/storage/local_storage.dart';
 
 void main() {
   testWidgets('Counter increments smoke test', (WidgetTester tester) async {
+    addTearDown(Get.reset);
     // Build our app and trigger a frame.
     await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+
+    expect(Get.currentRoute, AppRoutes.dashboard);
+    expect(Get.isPrepared<LocalStorage>(), isTrue);
+    final fixture = await tester.runAsync(
+      () => rootBundle.loadString(AppConstants.stockFixture),
+    );
+    expect(fixture, isNotEmpty);
 
     // Verify that our counter starts at 0.
     expect(find.text('0'), findsOneWidget);
