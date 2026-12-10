@@ -17,67 +17,91 @@ class AuthView extends GetView<AuthController> {
   @override
   Widget build(BuildContext context) => AppScaffold(
     body: GetBuilder<AuthController>(
-      builder: (auth) => LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: (constraints.maxHeight - 2 * AppSpacing.md).clamp(
-                0.0,
-                double.infinity,
-              ),
-            ),
+      builder: (auth) {
+        final password = auth.stage == AuthStage.password;
+        final pin = switch (auth.stage) {
+          AuthStage.setup || AuthStage.confirm || AuthStage.unlock => true,
+          _ => false,
+        };
+        final inset = password ? AppSpacing.lg : AppSpacing.md;
+        final top = pin ? 56.0 : 72.0;
+        return LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            key: ValueKey(auth.stage),
+            padding: EdgeInsets.fromLTRB(inset, top, inset, AppSpacing.lg),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 360),
+                constraints: BoxConstraints(
+                  maxWidth: 360,
+                  minHeight: (constraints.maxHeight - top - AppSpacing.lg)
+                      .clamp(0.0, double.infinity),
+                ),
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const _Brand(),
-                    const SizedBox(height: AppSpacing.lg),
-                    switch (auth.stage) {
-                      AuthStage.password => PasswordForm(auth: auth),
-                      AuthStage.setup ||
-                      AuthStage.confirm ||
-                      AuthStage.unlock => _MpinForm(auth: auth),
-                      AuthStage.splash ||
-                      AuthStage.authenticated => _Splash(auth: auth),
-                    },
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _Brand(center: pin),
+                        SizedBox(height: pin ? 40 : 48),
+                        switch (auth.stage) {
+                          AuthStage.password => PasswordForm(auth: auth),
+                          AuthStage.setup ||
+                          AuthStage.confirm ||
+                          AuthStage.unlock => _MpinForm(auth: auth),
+                          _ => _Splash(auth: auth),
+                        },
+                      ],
+                    ),
+                    if (password) const _SimulationNotice(),
                   ],
                 ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     ),
   );
 }
 
 class _Brand extends StatelessWidget {
-  const _Brand();
+  const _Brand({required this.center});
+
+  final bool center;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: AppColors.accent,
-          borderRadius: BorderRadius.circular(6),
+  Widget build(BuildContext context) => Text(
+    AppConstants.name,
+    textAlign: center ? TextAlign.center : TextAlign.start,
+    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+      fontSize: center ? 18 : 22,
+      letterSpacing: -.5,
+    ),
+  );
+}
+
+class _SimulationNotice extends StatelessWidget {
+  const _SimulationNotice();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: AppSpacing.lg),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Divider(),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          '${AppConstants.name} is a market simulation. Prices are simulated, no real orders are placed and no real money is used.',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: AppColors.textSecondary,
+            height: 1.5,
+          ),
         ),
-        child: const Icon(Icons.show_chart, size: 22, color: AppColors.surface),
-      ),
-      const SizedBox(width: AppSpacing.sm),
-      Expanded(
-        child: Text(
-          AppConstants.name,
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-      ),
-    ],
+      ],
+    ),
   );
 }
 
@@ -128,24 +152,33 @@ class _MpinForm extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(title, style: Theme.of(context).textTheme.headlineSmall),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22),
+        ),
         const SizedBox(height: AppSpacing.xs),
         Text(
           description,
+          textAlign: TextAlign.center,
           style: const TextStyle(color: AppColors.textSecondary),
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: 36),
         MpinIndicators(entered: auth.enteredDigits),
         const SizedBox(height: AppSpacing.sm),
         if (auth.error case final error?) AuthError(error),
         if (auth.busy) const LinearProgressIndicator(minHeight: 2),
-        const SizedBox(height: AppSpacing.sm),
-        NumericKeypad(
-          onDigit: auth.busy ? null : auth.enterDigit,
-          onBackspace: auth.busy || auth.enteredDigits == 0
-              ? null
-              : auth.eraseDigit,
+        const SizedBox(height: 36),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          child: NumericKeypad(
+            onDigit: auth.busy ? null : auth.enterDigit,
+            onBackspace: auth.busy || auth.enteredDigits == 0
+                ? null
+                : auth.eraseDigit,
+          ),
         ),
+        const SizedBox(height: AppSpacing.lg),
         TextButton(
           onPressed: auth.busy ? null : auth.usePassword,
           child: Text(alternate),

@@ -1,10 +1,9 @@
 import 'package:get/get.dart';
 
-enum DashboardDestination { watchlist, market, portfolio, orders }
+enum DashboardDestination { watchlist, market, holdings, orders }
 
 class DashboardController extends GetxController {
   DashboardDestination selected = DashboardDestination.watchlist;
-  int holdingsRequests = 0;
 
   void select(DashboardDestination destination) {
     if (selected != destination) {
@@ -13,9 +12,5 @@ class DashboardController extends GetxController {
     }
   }
 
-  void showHoldings() {
-    holdingsRequests++;
-    selected = DashboardDestination.portfolio;
-    update();
-  }
+  void showHoldings() => select(DashboardDestination.holdings);
 }

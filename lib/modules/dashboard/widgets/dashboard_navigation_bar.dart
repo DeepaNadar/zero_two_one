@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_icon.dart';
 import '../controllers/dashboard_controller.dart';
 
 class DashboardNavigationBar extends StatelessWidget {
@@ -26,16 +27,19 @@ class DashboardNavigationBar extends StatelessWidget {
             onSelected(DashboardDestination.values[index]),
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.bookmark_border),
+            icon: AppIcon(AppGlyph.watchlist),
             label: 'Watchlist',
           ),
-          NavigationDestination(icon: Icon(Icons.trending_up), label: 'Market'),
           NavigationDestination(
-            icon: Icon(Icons.pie_chart_outline),
-            label: 'Portfolio',
+            icon: AppIcon(AppGlyph.market),
+            label: 'Market',
           ),
           NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
+            icon: AppIcon(AppGlyph.portfolio),
+            label: 'Holdings',
+          ),
+          NavigationDestination(
+            icon: AppIcon(AppGlyph.orders),
             label: 'Orders',
           ),
         ],

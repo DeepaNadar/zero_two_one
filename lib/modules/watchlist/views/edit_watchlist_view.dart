@@ -4,10 +4,13 @@ import 'package:get/get.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_empty_state.dart';
 import '../../../shared/widgets/app_scaffold.dart';
+import '../../../shared/widgets/app_text_field.dart';
 import '../controllers/watchlist_draft_controller.dart';
 import '../widgets/watchlist_draft_scaffold.dart';
+import '../widgets/watchlist_drag_handle.dart';
 import '../widgets/watchlist_name_dialog.dart';
 import 'stock_picker_view.dart';
 
@@ -74,30 +77,57 @@ class _EditorState extends State<_Editor> {
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         onReorder: draft.reorderSymbols,
         itemCount: symbols.length,
-        header: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Form(
-            key: _form,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextFormField(
+        header: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.xs,
+                AppSpacing.md,
+                AppSpacing.sm,
+              ),
+              child: Form(
+                key: _form,
+                child: AppTextField(
+                  label: 'Watchlist name',
+                  labelAbove: true,
                   controller: _name,
                   onChanged: (name) => draft.rename(draft.editId!, name),
                   validator: validateWatchlistName,
-                  decoration: const InputDecoration(
-                    labelText: 'Watchlist name',
-                  ),
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                OutlinedButton.icon(
-                  onPressed: _pick,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add scrips'),
-                ),
-              ],
+              ),
             ),
-          ),
+            const Divider(),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${symbols.length} ${symbols.length == 1 ? 'scrip' : 'scrips'}',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: _pick,
+                    icon: const Icon(Icons.add, size: 16),
+                    label: const Text('Add scrips'),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.xs,
+                      ),
+                      minimumSize: const Size(0, AppSpacing.tapTarget),
+                      textStyle: AppTypography.action,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(),
+          ],
         ),
         footer: symbols.isEmpty
             ? const Padding(
@@ -117,22 +147,36 @@ class _EditorState extends State<_Editor> {
             child: Column(
               children: [
                 ListTile(
-                  leading: ReorderableDragStartListener(
-                    index: index,
-                    child: SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: Icon(
-                        Icons.drag_handle,
-                        semanticLabel: 'Reorder $symbol',
-                      ),
-                    ),
+                  minTileHeight: AppSpacing.quoteRowHeight,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xs,
                   ),
-                  title: Text(symbol),
-                  trailing: IconButton(
+                  horizontalTitleGap: AppSpacing.xs,
+                  leading: IconButton(
                     onPressed: () => draft.removeSymbol(symbol),
                     tooltip: 'Remove $symbol',
-                    icon: const Icon(Icons.remove_circle_outline),
+                    icon: const Icon(
+                      Icons.remove_circle_outline,
+                      color: AppColors.negative,
+                      size: 22,
+                    ),
+                  ),
+                  title: Wrap(
+                    spacing: AppSpacing.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(symbol, style: AppTypography.quoteSymbol),
+                      Text(
+                        'NSE',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  trailing: WatchlistDragHandle(
+                    index: index,
+                    label: 'Drag to reorder $symbol',
                   ),
                 ),
                 const Divider(),

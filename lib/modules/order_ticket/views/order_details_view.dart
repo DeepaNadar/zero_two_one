@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:get/get.dart';
 
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../data/repositories/trading_repository.dart';
 import '../../../shared/widgets/app_scaffold.dart';
@@ -16,6 +17,9 @@ class OrderDetailsView extends StatelessWidget {
     final repository = Get.find<TradingRepository>();
     return AppScaffold(
       title: 'Order details',
+      showHeaderDivider: false,
+      toolbarHeight: AppSpacing.tapTarget,
+      backgroundColor: AppColors.surface,
       body: Observer(
         builder: (context) {
           final order = repository.state?.orders.firstWhereOrNull(
@@ -23,10 +27,7 @@ class OrderDetailsView extends StatelessWidget {
           );
           return order == null
               ? const Center(child: Text('Order unavailable.'))
-              : ListView(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  children: [OrderExecutionSummary(order: order)],
-                );
+              : ListView(children: [OrderExecutionSummary(order: order)]);
         },
       ),
     );

@@ -17,8 +17,9 @@ class HoldingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context).textTheme;
-    final numbers = theme.bodySmall?.merge(AppTypography.financial);
+    final secondary = Theme.of(context).textTheme.bodySmall
+        ?.merge(AppTypography.financial)
+        .copyWith(color: AppColors.textSecondary);
     return Material(
       color: AppColors.surface,
       child: Column(
@@ -31,7 +32,7 @@ class HoldingRow extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.md,
-                vertical: AppSpacing.sm,
+                vertical: AppSpacing.sectionInset,
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -40,24 +41,21 @@ class HoldingRow extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(holding.symbol, style: theme.titleMedium),
+                        Text(holding.symbol, style: AppTypography.quoteSymbol),
+                        const SizedBox(height: 3),
                         QuoteObserver(
-                          builder: (context) => Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${holding.quantity} shares',
-                                style: numbers,
-                              ),
-                              Text(
-                                'Avg ${IndianFormatters.currency(holding.averageCostPaise)}',
-                                style: numbers,
-                              ),
-                              Text(
-                                'LTP ${IndianFormatters.currency(holding.quote.ltpPaise)}',
-                                style: numbers,
-                              ),
-                            ],
+                          builder: (context) => Text(
+                            'Qty ${holding.quantity} · Avg ${IndianFormatters.currency(holding.averageCostPaise, showCurrencySymbol: false)}',
+                            style: secondary,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        QuoteObserver(
+                          builder: (context) => Text(
+                            'LTP ${IndianFormatters.currency(holding.quote.ltpPaise, showCurrencySymbol: false)}',
+                            style: secondary,
                           ),
                         ),
                       ],
@@ -68,46 +66,43 @@ class HoldingRow extends StatelessWidget {
                     child: QuoteObserver(
                       builder: (context) {
                         final pnl = holding.unrealizedPnlPaise;
-                        final pnlStyle = numbers?.copyWith(
+                        final pnlStyle = secondary?.copyWith(
                           color: pnlColor(pnl),
                         );
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text(
-                              'Current value',
-                              textAlign: TextAlign.end,
-                              style: theme.bodySmall,
-                            ),
-                            Text(
                               IndianFormatters.currency(
                                 holding.currentValuePaise,
+                                showCurrencySymbol: false,
                               ),
-                              textAlign: TextAlign.end,
-                              style: theme.titleMedium?.merge(
+                              style: AppTypography.quotePrice.merge(
                                 AppTypography.financial,
                               ),
-                            ),
-                            Text(
-                              'Unrealized P&L',
                               textAlign: TextAlign.end,
-                              style: theme.bodySmall,
                             ),
+                            const SizedBox(height: 3),
                             Text(
                               IndianFormatters.currency(
                                 pnl,
                                 showPositiveSign: true,
+                                showCurrencySymbol: false,
+                              ),
+                              style: pnlStyle?.copyWith(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
                               ),
                               textAlign: TextAlign.end,
-                              style: pnlStyle,
                             ),
+                            const SizedBox(height: 2),
                             Text(
                               IndianFormatters.percentage(
                                 holding.unrealizedPnlPercent,
                                 showPositiveSign: true,
                               ),
-                              textAlign: TextAlign.end,
                               style: pnlStyle,
+                              textAlign: TextAlign.end,
                             ),
                           ],
                         );
@@ -118,7 +113,7 @@ class HoldingRow extends StatelessWidget {
               ),
             ),
           ),
-          const Divider(indent: AppSpacing.md, endIndent: AppSpacing.md),
+          const Divider(),
         ],
       ),
     );

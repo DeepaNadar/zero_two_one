@@ -21,11 +21,11 @@ void main() {
     for (final symbol in MockApiService.symbols) _stock(symbol, 10000),
   ];
 
-  test('round-robins stocks at all four rates without resetting prices', () {
+  test('keeps the per-symbol rate at all four levels and preserves prices', () {
     fakeAsync((async) {
       final epoch = DateTime.utc(2026);
       final feed = MockMarketFeed(
-        random: _StepRandom(true),
+        random: Random(21),
         now: async.getClock(epoch).now,
       );
       final ticks = <PriceTick>[];
@@ -33,28 +33,63 @@ void main() {
       feed.start(stocks);
 
       var expectedSequence = 0;
-      var expectedMove = 0;
+      final prices = {
+        for (final stock in stocks) stock.symbol: stock.initialPricePaise,
+      };
+      final directions = <int>{};
       for (final rate in MarketTickRate.values) {
         feed.setRate(rate);
-        async.elapse(const Duration(seconds: 1));
-        expect(ticks.length, rate.totalFor(stocks.length));
-        expect(
-          ticks.take(10).map((tick) => tick.symbol),
-          MockApiService.symbols.toList(),
-        );
-        for (var i = 0; i < ticks.length; i++) {
-          final tick = ticks[i];
-          expect(tick.pricePaise, 10000 + expectedMove + i ~/ 10 + 1);
+        const sampleSeconds = 30;
+        async.elapse(const Duration(seconds: sampleSeconds));
+        expect(ticks, hasLength(sampleSeconds * rate.totalFor(stocks.length)));
+
+        final bySymbol = <String, List<DateTime>>{};
+        for (final tick in ticks) {
+          final previous = prices[tick.symbol]!;
+          final move = tick.pricePaise - previous;
+          expect(tick.pricePaise, isPositive);
+          expect(move.abs(), inInclusiveRange(1, max(1, previous ~/ 2500)));
+          directions.add(move.sign);
+          prices[tick.symbol] = tick.pricePaise;
           expect(tick.sequence, ++expectedSequence);
-          expect(tick.timestamp.isAfter(epoch), isTrue);
+          bySymbol.putIfAbsent(tick.symbol, () => []).add(tick.timestamp);
         }
+        expect(bySymbol.keys, unorderedEquals(MockApiService.symbols));
+        for (final times in bySymbol.values) {
+          expect(times, hasLength(sampleSeconds * rate.ticksPerStock));
+          final intervals = [
+            for (var index = 1; index < times.length; index++)
+              times[index].difference(times[index - 1]),
+          ];
+          expect(intervals.toSet().length, greaterThan(1));
+          expect(
+            intervals.map((interval) => interval.inMicroseconds),
+            everyElement(
+              inInclusiveRange(
+                1,
+                2 * Duration.microsecondsPerSecond ~/ rate.ticksPerStock,
+              ),
+            ),
+          );
+        }
+        final order = ticks.map((tick) => tick.symbol).toList();
         expect(
-          ticks.map((tick) => tick.timestamp).toSet(),
-          hasLength(ticks.length),
+          order.take(10).toList(),
+          isNot(equals(MockApiService.symbols.toList())),
         );
-        expectedMove += rate.ticksPerStock;
+        expect(
+          order.skip(1).indexed.any((entry) => entry.$2 == order[entry.$1]),
+          isTrue,
+          reason: '${rate.label} permits consecutive ticks for one symbol',
+        );
+        expect(
+          ticks.map((tick) => tick.timestamp).toSet().length,
+          lessThan(ticks.length),
+          reason: '${rate.label} permits multiple symbols on the same pulse',
+        );
         ticks.clear();
       }
+      expect(directions, {-1, 1});
       feed.dispose();
       async.flushMicrotasks();
       expect(async.periodicTimerCount, 0);
@@ -114,20 +149,27 @@ void main() {
     });
   });
 
-  test('a seeded Random yields repeatable prices', () {
-    List<int> generatedPrices(int seed) => fakeAsync((async) {
-      final feed = MockMarketFeed(random: Random(seed));
-      final prices = <int>[];
-      feed.ticks.listen((tick) => prices.add(tick.pricePaise));
-      feed.start(stocks);
-      async.elapse(const Duration(seconds: 2));
-      feed.dispose();
-      return prices;
-    });
+  test('seeded scheduling and prices do not depend on input list order', () {
+    List<(String, int, DateTime)> generate(int seed, List<Stock> input) =>
+        fakeAsync((async) {
+          final feed = MockMarketFeed(
+            random: Random(seed),
+            now: async.getClock(DateTime.utc(2026)).now,
+          );
+          final ticks = <(String, int, DateTime)>[];
+          feed.ticks.listen(
+            (tick) => ticks.add((tick.symbol, tick.pricePaise, tick.timestamp)),
+          );
+          feed.start(input);
+          async.elapse(const Duration(seconds: 3));
+          feed.dispose();
+          return ticks;
+        });
 
-    final prices = generatedPrices(21);
-    expect(prices, hasLength(20));
-    expect(generatedPrices(21), prices);
+    final ticks = generate(21, stocks);
+    expect(ticks, hasLength(30));
+    expect(generate(21, stocks.reversed.toList()), ticks);
+    expect(generate(22, stocks), isNot(ticks));
   });
 }
 

@@ -6,7 +6,7 @@ import 'app_typography.dart';
 
 abstract final class AppTheme {
   static final _controlShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(6),
+    borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
   );
 
   static final light = ThemeData(
@@ -19,6 +19,7 @@ abstract final class AppTheme {
       error: AppColors.negative,
     ),
     scaffoldBackgroundColor: AppColors.background,
+    fontFamily: AppTypography.fontFamily,
     textTheme: AppTypography.light,
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.surface,
@@ -27,6 +28,15 @@ abstract final class AppTheme {
       elevation: 0,
       scrolledUnderElevation: 0,
       titleSpacing: AppSpacing.md,
+      centerTitle: false,
+      toolbarHeight: 54,
+      titleTextStyle: TextStyle(
+        color: AppColors.textPrimary,
+        fontFamily: AppTypography.fontFamily,
+        fontSize: 20,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -.4,
+      ),
     ),
     dividerTheme: const DividerThemeData(
       color: AppColors.divider,
@@ -35,30 +45,43 @@ abstract final class AppTheme {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(0, 48),
+        textStyle: AppTypography.quoteSymbol,
+        disabledBackgroundColor: AppColors.disabledFill,
+        disabledForegroundColor: AppColors.textPrimary,
+        minimumSize: const Size(0, AppSpacing.tapTarget),
         shape: _controlShape,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(0, 48),
+        minimumSize: const Size(0, AppSpacing.tapTarget),
         shape: _controlShape,
-        side: const BorderSide(color: AppColors.divider),
-        foregroundColor: AppColors.textPrimary,
+        side: const BorderSide(color: AppColors.accent),
+        foregroundColor: AppColors.accent,
+        textStyle: AppTypography.quoteSymbol,
       ),
     ),
     inputDecorationTheme: InputDecorationThemeData(
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
+      ),
       enabledBorder: OutlineInputBorder(
-        borderSide: const BorderSide(color: AppColors.divider),
-        borderRadius: BorderRadius.circular(6),
+        borderSide: const BorderSide(color: AppColors.inputBorder),
+        borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
       ),
       errorMaxLines: 2,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: 12,
+      ),
+      filled: true,
+      fillColor: AppColors.surface,
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AppColors.surface,
-      indicatorColor: AppColors.accent.withValues(alpha: .10),
-      height: 64,
+      indicatorColor: Colors.transparent,
+      height: AppSpacing.navigationHeight,
+      labelPadding: const EdgeInsets.only(top: 3),
       elevation: 0,
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
@@ -69,9 +92,9 @@ abstract final class AppTheme {
         ),
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
-        (states) => TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
+        (states) => AppTypography.navigation.copyWith(
+          fontFamily: AppTypography.fontFamily,
+          letterSpacing: 0,
           color: states.contains(WidgetState.selected)
               ? AppColors.accent
               : AppColors.textSecondary,
@@ -86,8 +109,11 @@ abstract final class AppTheme {
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: AppColors.surface,
       modalElevation: 0,
+      modalBarrierColor: AppColors.modalScrim,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppSpacing.sheetRadius),
+        ),
       ),
     ),
   );

@@ -31,17 +31,24 @@ Future<void> main() async {
   final storage = _MemoryStorage();
   Get.put<LocalStorage>(storage, permanent: true);
   final auth = Get.put(
-    MockAuthRepository(storage, const FlutterSecureStorage()),
+    MockAuthRepository(
+      storage,
+      const FlutterSecureStorage(
+        aOptions: AndroidOptions(storageNamespace: 'zero2one_profile'),
+        iOptions: IOSOptions(accountName: 'zero2one_profile'),
+      ),
+    ),
     permanent: true,
   );
-  await auth.startSession();
+  const pin = '2047';
+  await auth.saveMpin(pin);
   final watchlists = WatchlistRepository(storage);
   await watchlists.save([
     watchlists.create('Benchmark').copyWith(symbols: MockApiService.symbols),
   ]);
 
   runApp(const MyApp());
-  await _waitForDashboard();
+  await _waitForDashboard(pin);
   final market = Get.find<MarketRepository>();
   final trading = Get.find<TradingRepository>();
   final dashboard = Get.find<DashboardController>();
@@ -65,9 +72,19 @@ Future<void> main() async {
   await native.prepareRestart();
 }
 
-Future<void> _waitForDashboard() async {
+Future<void> _waitForDashboard(String pin) async {
+  var enteredPin = false;
   final time = Stopwatch()..start();
   while (time.elapsed < const Duration(seconds: 15)) {
+    if (!enteredPin && Get.isRegistered<AuthController>()) {
+      final auth = Get.find<AuthController>();
+      if (auth.stage == AuthStage.unlock && !auth.busy) {
+        enteredPin = true;
+        for (final digit in pin.split('')) {
+          await auth.enterDigit(int.parse(digit));
+        }
+      }
+    }
     if (Get.isRegistered<DashboardController>() &&
         Get.find<AuthController>().stage == AuthStage.authenticated &&
         Get.find<MarketStore>().status == MarketStatus.running) {

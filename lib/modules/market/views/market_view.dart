@@ -9,6 +9,7 @@ import '../../../shared/widgets/app_bottom_sheet.dart';
 import '../../../shared/widgets/app_empty_state.dart';
 import '../../../shared/widgets/dashboard_panel.dart';
 import '../../../shared/widgets/keyed_stock_list.dart';
+import '../../../shared/widgets/quote_list_header.dart';
 import '../../../shared/widgets/stock_quote_row.dart';
 import '../../../stores/market/market_store.dart';
 import '../../watchlist/controllers/watchlist_controller.dart';
@@ -155,11 +156,16 @@ class MarketView extends StatelessWidget {
                       }
                       return KeyedStockList(
                         key: const PageStorageKey('market-stocks'),
+                        header: const QuoteListHeader(
+                          trailingWidth: AppSpacing.tapTarget,
+                        ),
                         quotes: quotes,
                         rowBuilder: (context, quote, key) => StockQuoteRow(
                           key: key,
                           quote: quote,
-                          subtitle: quote.stock.companyName,
+                          subtitle: quote.stock.exchange,
+                          watchlistStyle: true,
+                          showTickGradient: true,
                           onTap: () {
                             FocusScope.of(context).unfocus();
                             Get.toNamed<void>(
@@ -167,11 +173,24 @@ class MarketView extends StatelessWidget {
                               arguments: quote.stock.symbol,
                             );
                           },
-                          trailing: IconButton(
-                            tooltip: 'Add ${quote.stock.symbol} to watchlist',
-                            icon: const Icon(Icons.playlist_add),
-                            onPressed: () =>
-                                _addToWatchlist(context, quote.stock.symbol),
+                          trailing: GetBuilder<WatchlistController>(
+                            builder: (watchlists) {
+                              final symbol = quote.stock.symbol;
+                              final added = watchlists.lists.any(
+                                (list) => list.symbols.contains(symbol),
+                              );
+                              return IconButton(
+                                tooltip: 'Add $symbol to watchlist',
+                                isSelected: added,
+                                icon: const Icon(Icons.bookmark_border_rounded),
+                                selectedIcon: const Icon(
+                                  Icons.bookmark_rounded,
+                                  color: AppColors.accent,
+                                ),
+                                onPressed: () =>
+                                    _addToWatchlist(context, symbol),
+                              );
+                            },
                           ),
                         ),
                       );

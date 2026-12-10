@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
 
 class MpinIndicators extends StatelessWidget {
   const MpinIndicators({super.key, required this.entered});
@@ -15,22 +14,17 @@ class MpinIndicators extends StatelessWidget {
     liveRegion: true,
     child: Wrap(
       alignment: WrapAlignment.center,
-      spacing: AppSpacing.sm,
+      spacing: 20,
       children: [
         for (var i = 0; i < AppConstants.mpinLength; i++)
           Container(
-            width: 36,
-            height: 40,
-            alignment: Alignment.center,
+            width: 14,
+            height: 14,
             decoration: BoxDecoration(
-              border: Border.all(
-                color: i <= entered ? AppColors.accent : AppColors.divider,
-              ),
-              borderRadius: BorderRadius.circular(6),
+              shape: BoxShape.circle,
+              color: i < entered ? AppColors.textPrimary : Colors.transparent,
+              border: Border.all(color: AppColors.textPrimary, width: 1.5),
             ),
-            child: i < entered
-                ? const Icon(Icons.circle, color: AppColors.accent, size: 8)
-                : null,
           ),
       ],
     ),

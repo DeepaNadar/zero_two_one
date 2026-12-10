@@ -5,8 +5,10 @@ import '../../../app/routes/app_routes.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../data/models/watchlist.dart';
 import '../../../shared/widgets/app_empty_state.dart';
+import '../../../shared/widgets/app_icon.dart';
 import '../../../shared/widgets/dashboard_panel.dart';
 import '../../../shared/widgets/keyed_stock_list.dart';
 import '../../../shared/widgets/stock_quote_row.dart';
@@ -67,7 +69,7 @@ class WatchlistView extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.md,
-                  AppSpacing.sm,
+                  AppSpacing.sectionInset,
                   AppSpacing.md,
                   0,
                 ),
@@ -77,8 +79,18 @@ class WatchlistView extends StatelessWidget {
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         alignment: Alignment.centerLeft,
+                        minimumSize: const Size(0, 44),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sectionInset,
+                        ),
+                        side: const BorderSide(color: AppColors.divider),
+                        foregroundColor: AppColors.textSecondary,
+                        backgroundColor: AppColors.background,
+                        textStyle: AppTypography.quotePrice.copyWith(
+                          fontWeight: FontWeight.w400,
+                        ),
                       ),
-                      icon: const Icon(Icons.search),
+                      icon: const AppIcon(AppGlyph.search, size: 18),
                       label: const Text('Search and add scrips'),
                       onPressed: () => _addScrips(context, controller, active),
                     ),
@@ -87,9 +99,11 @@ class WatchlistView extends StatelessWidget {
                         Expanded(
                           child: Text(
                             '${active.symbols.length} ${active.symbols.length == 1 ? 'scrip' : 'scrips'}',
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                            ),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: AppColors.textSecondary,
+                                  letterSpacing: 0,
+                                ),
                           ),
                         ),
                         TextButton.icon(
@@ -97,7 +111,16 @@ class WatchlistView extends StatelessWidget {
                             AppRoutes.editWatchlist,
                             arguments: active.id,
                           ),
-                          icon: const Icon(Icons.edit_outlined, size: 18),
+                          style: TextButton.styleFrom(
+                            textStyle: AppTypography.action,
+                            minimumSize: const Size.square(
+                              AppSpacing.tapTarget,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.xs,
+                            ),
+                          ),
+                          icon: const AppIcon(AppGlyph.edit, size: 14),
                           label: const Text('Edit'),
                         ),
                       ],
@@ -128,7 +151,8 @@ class WatchlistView extends StatelessWidget {
                   child: AppEmptyState(
                     icon: Icons.bookmark_border,
                     title: 'No scrips yet',
-                    message: 'Add scrips to see their live prices here.',
+                    message:
+                        'Search by symbol or company name to add stocks and track their live prices.',
                     action: TextButton(
                       onPressed: () => _addScrips(context, controller, active),
                       child: const Text('Add scrips'),
@@ -152,35 +176,45 @@ class _WatchlistTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: AppColors.surface,
-    child: Row(
+    child: Column(
       children: [
-        Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: Row(
-              children: [
-                for (final list in controller.lists)
-                  _WatchlistTab(
-                    key: ValueKey(list.id),
-                    list: list,
-                    selected: list.id == controller.active?.id,
-                    onTap: () => controller.select(list.id),
-                  ),
-              ],
+        Row(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final list in controller.lists)
+                      _WatchlistTab(
+                        key: ValueKey(list.id),
+                        list: list,
+                        selected: list.id == controller.active?.id,
+                        onTap: () => controller.select(list.id),
+                      ),
+                  ],
+                ),
+              ),
             ),
-          ),
+            const SizedBox(
+              height: AppSpacing.tapTarget,
+              child: VerticalDivider(width: 1),
+            ),
+            SizedBox.square(
+              dimension: AppSpacing.tapTarget,
+              child: IconButton(
+                tooltip: 'Manage watchlists',
+                icon: const AppIcon(
+                  AppGlyph.sliders,
+                  size: 20,
+                  color: AppColors.textSecondary,
+                ),
+                onPressed: () => Get.toNamed<void>(AppRoutes.manageWatchlists),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 24, child: VerticalDivider(width: 1)),
-        Tooltip(
-          message: 'Manage watchlists',
-          child: TextButton.icon(
-            icon: const Icon(Icons.playlist_add_check_outlined, size: 18),
-            label: const Text('Manage'),
-            onPressed: () => Get.toNamed<void>(AppRoutes.manageWatchlists),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.xs),
+        const Divider(),
       ],
     ),
   );
@@ -212,9 +246,11 @@ class _WatchlistTab extends StatelessWidget {
         );
       },
       child: Container(
-        constraints: const BoxConstraints(minHeight: 48, maxWidth: 200),
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-        alignment: Alignment.center,
+        constraints: const BoxConstraints(
+          minHeight: AppSpacing.tapTarget,
+          maxWidth: 200,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
@@ -223,13 +259,18 @@ class _WatchlistTab extends StatelessWidget {
             ),
           ),
         ),
-        child: Text(
-          list.name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: selected ? AppColors.accent : AppColors.textSecondary,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+        child: Align(
+          widthFactor: 1,
+          alignment: Alignment.center,
+          child: Text(
+            list.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: selected ? AppColors.accent : AppColors.textSecondary,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 0,
+            ),
           ),
         ),
       ),
@@ -257,6 +298,8 @@ class _WatchlistQuotes extends StatelessWidget {
           key: key,
           quote: quote,
           subtitle: quote.stock.exchange,
+          watchlistStyle: true,
+          showTickGradient: true,
           onTap: () => Get.toNamed<void>(
             AppRoutes.orderTicket,
             arguments: quote.stock.symbol,

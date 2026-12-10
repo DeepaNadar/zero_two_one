@@ -42,26 +42,26 @@ void main() {
       expect(store.quotes.keys, unorderedEquals(MockApiService.symbols));
       expect(async.periodicTimerCount, 1);
 
-      final reliance = store.quotes['RELIANCE']!;
-      final tcs = store.quotes['TCS']!;
-      expect(reliance.ltpPaise, reliance.stock.initialPricePaise);
-      var relianceReads = 0;
-      var tcsReads = 0;
-      final stopReliance = reaction(
-        (_) => reliance.sequence,
-        (_) => relianceReads++,
-      );
-      final stopTcs = reaction((_) => tcs.sequence, (_) => tcsReads++);
+      final originalQuotes = Map.of(store.quotes);
+      final reads = {for (final symbol in originalQuotes.keys) symbol: 0};
+      final stops = [
+        for (final quote in originalQuotes.values)
+          reaction(
+            (_) => quote.sequence,
+            (_) => reads.update(quote.stock.symbol, (count) => count + 1),
+          ),
+      ];
 
       repository.initialize();
-      async.elapse(const Duration(milliseconds: 100));
+      async.elapse(const Duration(seconds: 1));
       expect(loads, 1);
-      expect(store.quotes['RELIANCE'], same(reliance));
-      expect(reliance.previousTickPaise, reliance.stock.initialPricePaise);
-      expect(reliance.ltpPaise, isNot(reliance.stock.initialPricePaise));
-      expect(reliance.sequence, 1);
-      expect(tcs.sequence, 0);
-      expect((relianceReads, tcsReads), (1, 0));
+      expect(reads.values, everyElement(1));
+      for (final entry in originalQuotes.entries) {
+        final quote = entry.value;
+        expect(store.quotes[entry.key], same(quote));
+        expect(quote.previousTickPaise, quote.stock.initialPricePaise);
+        expect(quote.ltpPaise, isNot(quote.stock.initialPricePaise));
+      }
 
       repository.pause();
       repository.setRate(MarketTickRate.stress);
@@ -69,16 +69,17 @@ void main() {
       expect(store.rate, MarketTickRate.stress);
       expect(store.status, MarketStatus.paused);
       expect(async.periodicTimerCount, 0);
-      expect(tcs.sequence, 0);
+      expect(reads.values, everyElement(1));
+
       repository.resume();
-      async.elapse(const Duration(milliseconds: 20));
-      expect(tcs.sequence, 2);
-      expect((relianceReads, tcsReads), (1, 1));
+      async.elapse(const Duration(seconds: 1));
+      expect(reads.values, everyElement(6));
       expect(feed.subscriptions, 1);
       expect(feed.cancellations, 0);
 
-      stopReliance();
-      stopTcs();
+      for (final stop in stops) {
+        stop();
+      }
       repository.dispose();
       async.flushMicrotasks();
       expect(async.periodicTimerCount, 0);

@@ -7,11 +7,16 @@ abstract final class IndianFormatters {
   static final _rupees = NumberFormat.decimalPattern(AppConstants.indianLocale);
   static final _percent = NumberFormat('0.00', AppConstants.indianLocale);
 
-  static String currency(int paise, {bool showPositiveSign = false}) {
+  static String currency(
+    int paise, {
+    bool showPositiveSign = false,
+    bool showCurrencySymbol = true,
+  }) {
     final sign = _sign(paise, showPositiveSign);
     final whole = _rupees.format(Money.wholeRupees(paise));
     final fraction = Money.fractionalPaise(paise).toString().padLeft(2, '0');
-    return '$sign${AppConstants.rupeeSymbol}$whole.$fraction';
+    final symbol = showCurrencySymbol ? AppConstants.rupeeSymbol : '';
+    return '$sign$symbol$whole.$fraction';
   }
 
   /// Formats percentage points. A value of 1.25 represents 1.25%.

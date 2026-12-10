@@ -15,120 +15,245 @@ class MarketSimulationSettings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final market = Get.find<MarketRepository>();
-    return ColoredBox(
-      color: AppColors.surface,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Observer(
-          builder: (context) {
-            final store = market.store;
-            final status = store.status;
-            final rate = store.rate;
-            final count = store.quotes.length;
-            final error = store.error;
-            final running = status == MarketStatus.running;
-            final paused = status == MarketStatus.paused;
-            final statusLabel = switch (status) {
-              MarketStatus.running => 'Running',
-              MarketStatus.paused => 'Paused',
-              MarketStatus.failed => 'Unavailable',
-              MarketStatus.disposed => 'Stopped',
-              MarketStatus.idle || MarketStatus.loading => 'Starting',
-            };
+    return Observer(
+      builder: (context) {
+        final store = market.store;
+        final status = store.status;
+        final rate = store.rate;
+        final count = store.quotes.length;
+        final running = status == MarketStatus.running;
+        final paused = status == MarketStatus.paused;
+        final statusLabel = switch (status) {
+          MarketStatus.running => 'Running',
+          MarketStatus.paused => 'Paused',
+          MarketStatus.failed => 'Unavailable',
+          MarketStatus.disposed => 'Stopped',
+          MarketStatus.idle || MarketStatus.loading => 'Starting',
+        };
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Market Simulation',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Row(
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SettingsSection('Market simulation'),
+            SettingsMetric(
+              label: 'Status',
+              value: statusLabel,
+              valueColor: running ? AppColors.positive : null,
+            ),
+            if (running || paused) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                child: Row(
                   children: [
                     Expanded(
                       child: Text(
-                        statusLabel,
-                        style: TextStyle(
-                          color: running
-                              ? AppColors.positive
-                              : AppColors.textSecondary,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        running ? 'Pause simulation' : 'Resume simulation',
                       ),
                     ),
-                    if (running || paused)
-                      TextButton(
-                        onPressed: running ? market.pause : market.resume,
-                        child: Text(running ? 'Pause' : 'Resume'),
+                    TextButton.icon(
+                      onPressed: running ? market.pause : market.resume,
+                      icon: Icon(
+                        running ? Icons.pause : Icons.play_arrow_outlined,
+                        size: 18,
                       ),
+                      label: Text(running ? 'Pause' : 'Resume'),
+                    ),
                   ],
                 ),
-                if (error != null) ...[
-                  Text(
-                    error,
-                    style: const TextStyle(color: AppColors.negative),
-                  ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
+              ),
+              const Divider(),
+            ],
+            if (store.error case final error?)
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      error,
+                      style: const TextStyle(color: AppColors.negative),
+                    ),
+                    TextButton(
                       onPressed: market.initialize,
                       child: const Text('Retry simulation'),
                     ),
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.sm),
-                InputDecorator(
-                  decoration: const InputDecoration(labelText: 'Tick rate'),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<MarketTickRate>(
-                      isExpanded: true,
-                      value: rate,
-                      onChanged: (value) {
-                        if (value != null) market.setRate(value);
-                      },
-                      items: [
-                        for (final option in MarketTickRate.values)
-                          DropdownMenuItem(
-                            value: option,
-                            child: Text(
-                              '${option.label} · ${option.ticksPerStock}/sec per stock',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                      ],
+                  ],
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.sectionInset,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Tick rate per stock',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
                     ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                _SimulationMetric(label: 'Active stocks', value: '$count'),
-                const SizedBox(height: AppSpacing.sm),
-                _SimulationMetric(
-                  label: 'Configured rate',
-                  value: '${rate.totalFor(count)} ticks/sec',
-                ),
-              ],
-            );
-          },
-        ),
-      ),
+                  const SizedBox(height: AppSpacing.sm),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.controlRadius,
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(2),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final scaled = MediaQuery.textScalerOf(
+                            context,
+                          ).scale(13);
+                          final columns = constraints.maxWidth >= scaled * 22
+                              ? 4
+                              : 2;
+                          final width = constraints.maxWidth / columns;
+                          return Wrap(
+                            children: [
+                              for (final option in MarketTickRate.values)
+                                SizedBox(
+                                  width: width,
+                                  child: Semantics(
+                                    selected: rate == option,
+                                    child: Tooltip(
+                                      message:
+                                          '${option.ticksPerStock} ticks/sec per stock',
+                                      child: TextButton(
+                                        onPressed: () => market.setRate(option),
+                                        style: TextButton.styleFrom(
+                                          minimumSize: const Size(
+                                            0,
+                                            AppSpacing.tapTarget,
+                                          ),
+                                          padding: const EdgeInsets.all(
+                                            AppSpacing.xs,
+                                          ),
+                                          foregroundColor: rate == option
+                                              ? AppColors.accent
+                                              : AppColors.textSecondary,
+                                          backgroundColor: rate == option
+                                              ? AppColors.surface
+                                              : Colors.transparent,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              5,
+                                            ),
+                                            side: BorderSide(
+                                              color: rate == option
+                                                  ? AppColors.divider
+                                                  : Colors.transparent,
+                                            ),
+                                          ),
+                                          textStyle: AppTypography.action,
+                                        ),
+                                        child: Text(
+                                          option.label,
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(),
+            SettingsMetric(label: 'Active stocks', value: '$count'),
+            SettingsMetric(
+              label: 'Configured total tick rate',
+              value: '${rate.totalFor(count)} ticks/sec',
+            ),
+          ],
+        );
+      },
     );
   }
 }
 
-class _SimulationMetric extends StatelessWidget {
-  const _SimulationMetric({required this.label, required this.value});
+class SettingsSection extends StatelessWidget {
+  const SettingsSection(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: AppColors.background,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: AppColors.textSecondaryOnBackground,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+        const Divider(),
+      ],
+    ),
+  );
+}
+
+class SettingsMetric extends StatelessWidget {
+  const SettingsMetric({
+    super.key,
+    required this.label,
+    required this.value,
+    this.valueColor,
+  });
 
   final String label;
   final String value;
+  final Color? valueColor;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) => Column(
     children: [
-      Expanded(child: Text(label)),
-      const SizedBox(width: AppSpacing.sm),
-      Flexible(child: Text(value, style: AppTypography.financial)),
+      Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sectionInset,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(color: AppColors.textSecondary),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                style: AppTypography.financial.copyWith(
+                  color: valueColor,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      const Divider(),
     ],
   );
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../shared/widgets/app_action_bar.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_dialog.dart';
 import '../../../shared/widgets/app_scaffold.dart';
@@ -15,6 +16,8 @@ class WatchlistDraftScaffold extends StatefulWidget {
     required this.body,
     required this.saveLabel,
     required this.onSave,
+    this.saveInHeader = false,
+    this.footerAction,
   });
 
   final String title;
@@ -22,6 +25,8 @@ class WatchlistDraftScaffold extends StatefulWidget {
   final Widget body;
   final String saveLabel;
   final Future<bool> Function() onSave;
+  final bool saveInHeader;
+  final Widget? footerAction;
 
   @override
   State<WatchlistDraftScaffold> createState() => _WatchlistDraftScaffoldState();
@@ -57,49 +62,35 @@ class _WatchlistDraftScaffoldState extends State<WatchlistDraftScaffold> {
       },
       child: AppScaffold(
         title: widget.title,
+        toolbarHeight: AppSpacing.tapTarget,
+        showHeaderDivider: false,
+        backgroundColor: AppColors.surface,
+        actions: widget.saveInHeader
+            ? [
+                TextButton(
+                  onPressed: draft.saving ? null : _save,
+                  child: Text(draft.saving ? 'Saving…' : widget.saveLabel),
+                ),
+              ]
+            : null,
         body: Column(
           children: [
             Expanded(
               child: AbsorbPointer(absorbing: draft.saving, child: widget.body),
             ),
-            const Divider(),
-            ColoredBox(
-              color: AppColors.surface,
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (draft.error case final error?)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                        child: Text(
-                          error,
-                          style: const TextStyle(color: AppColors.negative),
-                        ),
-                      ),
-                    Row(
-                      children: [
-                        TextButton(
-                          onPressed: draft.saving
-                              ? null
-                              : () => Navigator.of(context).maybePop(),
-                          child: const Text('Cancel'),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: AppButton(
-                            label: widget.saveLabel,
-                            onPressed: _save,
-                            busy: draft.saving,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+            AppActionBar(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.sectionInset,
               ),
+              error: draft.error,
+              child:
+                  widget.footerAction ??
+                  AppButton(
+                    label: widget.saveLabel,
+                    onPressed: _save,
+                    busy: draft.saving,
+                  ),
             ),
           ],
         ),

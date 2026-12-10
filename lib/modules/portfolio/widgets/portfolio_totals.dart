@@ -4,71 +4,85 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/indian_formatters.dart';
-import '../../../stores/portfolio/portfolio_store.dart';
 import '../../../shared/widgets/quote_observer.dart';
+import '../../../stores/portfolio/portfolio_store.dart';
 
 class PortfolioTotals extends StatelessWidget {
-  const PortfolioTotals({
-    super.key,
-    required this.portfolio,
-    this.compact = false,
-  });
+  const PortfolioTotals({super.key, required this.portfolio});
 
   final PortfolioStore portfolio;
-  final bool compact;
 
   @override
   Widget build(BuildContext context) => QuoteObserver(
     builder: (context) {
-      final theme = Theme.of(context).textTheme;
       final ready = portfolio.walletBalancePaise != null;
       final current = ready ? portfolio.totalCurrentValuePaise : null;
       final pnl = ready ? portfolio.totalUnrealizedPnlPaise : null;
       final percent = ready ? portfolio.totalPnlPercent : null;
-      final value = current == null ? '—' : IndianFormatters.currency(current);
-      return ColoredBox(
-        color: AppColors.surface,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (compact)
-                PortfolioMetric(label: 'Current value', value: value)
-              else ...[
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  'Current portfolio value',
-                  style: theme.bodyMedium?.copyWith(
-                    color: AppColors.textSecondary,
+      return Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: 14,
+        ),
+        child: Column(
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _PortfolioMetric(
+                    label: 'Total invested',
+                    value: ready
+                        ? IndianFormatters.currency(
+                            portfolio.totalInvestedPaise,
+                          )
+                        : '—',
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  value,
-                  style: theme.headlineMedium?.merge(AppTypography.financial),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: _PortfolioMetric(
+                    label: 'Current value',
+                    value: current == null
+                        ? '—'
+                        : IndianFormatters.currency(current),
+                  ),
                 ),
-                const SizedBox(height: AppSpacing.sm),
               ],
-              PortfolioMetric(
-                label: 'Total invested',
-                value: ready
-                    ? IndianFormatters.currency(portfolio.totalInvestedPaise)
-                    : '—',
-              ),
-              PortfolioMetric(
-                label: 'Total unrealized P&L',
-                value: pnl == null || percent == null
-                    ? '—'
-                    : '${IndianFormatters.currency(pnl, showPositiveSign: true)} '
-                          '(${IndianFormatters.percentage(percent, showPositiveSign: true)})',
-                color: pnlColor(pnl),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: AppSpacing.sectionInset),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _PortfolioMetric(
+                    label: 'Total P&L',
+                    value: pnl == null
+                        ? '—'
+                        : IndianFormatters.currency(
+                            pnl,
+                            showPositiveSign: true,
+                            showCurrencySymbol: false,
+                          ),
+                    color: pnlColor(pnl),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: _PortfolioMetric(
+                    label: 'P&L %',
+                    value: percent == null
+                        ? '—'
+                        : IndianFormatters.percentage(
+                            percent,
+                            showPositiveSign: true,
+                          ),
+                    color: pnlColor(pnl),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       );
     },
@@ -81,9 +95,8 @@ Color pnlColor(int? pnl) => switch (pnl ?? 0) {
   _ => AppColors.textSecondary,
 };
 
-class PortfolioMetric extends StatelessWidget {
-  const PortfolioMetric({
-    super.key,
+class _PortfolioMetric extends StatelessWidget {
+  const _PortfolioMetric({
     required this.label,
     required this.value,
     this.color,
@@ -94,23 +107,22 @@ class PortfolioMetric extends StatelessWidget {
   final Color? color;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-    child: Row(
-      children: [
-        Expanded(child: Text(label)),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          flex: 2,
-          child: Text(
-            value,
-            textAlign: TextAlign.end,
-            style: Theme.of(context).textTheme.labelLarge
-                ?.merge(AppTypography.financial)
-                .copyWith(color: color),
-          ),
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        label,
+        style: Theme.of(
+          context,
+        ).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+      ),
+      const SizedBox(height: 2),
+      Text(
+        value,
+        style: AppTypography.quoteSymbol
+            .merge(AppTypography.financial)
+            .copyWith(color: color),
+      ),
+    ],
   );
 }

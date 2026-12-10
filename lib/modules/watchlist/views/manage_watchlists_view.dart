@@ -4,11 +4,14 @@ import 'package:get/get.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../data/models/watchlist.dart';
 import '../../../shared/widgets/app_dialog.dart';
 import '../../../shared/widgets/app_empty_state.dart';
+import '../../../shared/widgets/app_icon.dart';
 import '../controllers/watchlist_draft_controller.dart';
 import '../widgets/watchlist_draft_scaffold.dart';
+import '../widgets/watchlist_drag_handle.dart';
 import '../widgets/watchlist_name_dialog.dart';
 
 class ManageWatchlistsView extends StatelessWidget {
@@ -55,89 +58,97 @@ class ManageWatchlistsView extends StatelessWidget {
         title: 'Manage watchlists',
         draft: draft,
         saveLabel: 'Done',
+        saveInHeader: true,
         onSave: draft.save,
-        body: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () => _name(context, draft),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Create watchlist'),
+        footerAction: OutlinedButton.icon(
+          onPressed: draft.saving ? null : () => _name(context, draft),
+          icon: const Icon(Icons.add, size: 16),
+          label: const Text('Create watchlist'),
+        ),
+        body: lists.isEmpty
+            ? const Padding(
+                padding: EdgeInsets.all(AppSpacing.md),
+                child: AppEmptyState(
+                  icon: Icons.bookmark_border,
+                  title: 'No watchlists',
+                  message: 'Create a watchlist to start following scrips.',
                 ),
-              ),
-            ),
-            Expanded(
-              child: lists.isEmpty
-                  ? const Padding(
-                      padding: EdgeInsets.all(AppSpacing.md),
-                      child: AppEmptyState(
-                        icon: Icons.bookmark_border,
-                        title: 'No watchlists',
-                        message:
-                            'Create a watchlist to start following scrips.',
-                      ),
-                    )
-                  : ReorderableListView.builder(
-                      buildDefaultDragHandles: false,
-                      itemCount: lists.length,
-                      onReorder: draft.reorderLists,
-                      itemBuilder: (context, index) {
-                        final list = lists[index];
-                        return Material(
-                          key: ValueKey(list.id),
-                          color: AppColors.surface,
-                          child: Column(
+              )
+            : ReorderableListView.builder(
+                buildDefaultDragHandles: false,
+                itemCount: lists.length,
+                onReorder: draft.reorderLists,
+                footer: lists.length > 1
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.sectionInset,
+                        ),
+                        child: Text(
+                          'Hold the handle and drag to reorder watchlists.',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: AppColors.textSecondary),
+                        ),
+                      )
+                    : null,
+                itemBuilder: (context, index) {
+                  final list = lists[index];
+                  return Material(
+                    key: ValueKey(list.id),
+                    color: AppColors.surface,
+                    child: Column(
+                      children: [
+                        ListTile(
+                          minTileHeight: AppSpacing.quoteRowHeight,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.xs,
+                          ),
+                          horizontalTitleGap: AppSpacing.xs,
+                          leading: WatchlistDragHandle(
+                            index: index,
+                            label: 'Drag to reorder ${list.name}',
+                          ),
+                          title: Text(
+                            list.name,
+                            style: AppTypography.quoteSymbol,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(
+                            '${list.symbols.length} ${list.symbols.length == 1 ? 'scrip' : 'scrips'}',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: AppColors.textSecondary),
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              ListTile(
-                                leading: ReorderableDragStartListener(
-                                  index: index,
-                                  child: const SizedBox(
-                                    width: 48,
-                                    height: 48,
-                                    child: Icon(
-                                      Icons.drag_handle,
-                                      semanticLabel: 'Reorder watchlist',
-                                    ),
-                                  ),
+                              IconButton(
+                                tooltip: 'Rename ${list.name}',
+                                icon: const AppIcon(
+                                  AppGlyph.edit,
+                                  size: 18,
+                                  color: AppColors.textSecondary,
                                 ),
-                                title: Text(
-                                  list.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                subtitle: Text(
-                                  '${list.symbols.length} ${list.symbols.length == 1 ? 'scrip' : 'scrips'}',
-                                ),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    IconButton(
-                                      tooltip: 'Rename ${list.name}',
-                                      icon: const Icon(Icons.edit_outlined),
-                                      onPressed: () =>
-                                          _name(context, draft, list),
-                                    ),
-                                    IconButton(
-                                      tooltip: 'Delete ${list.name}',
-                                      icon: const Icon(Icons.delete_outline),
-                                      onPressed: () =>
-                                          _delete(context, draft, list),
-                                    ),
-                                  ],
-                                ),
+                                onPressed: () => _name(context, draft, list),
                               ),
-                              const Divider(),
+                              IconButton(
+                                tooltip: 'Delete ${list.name}',
+                                icon: const Icon(
+                                  Icons.delete_outline,
+                                  color: AppColors.negative,
+                                  size: 18,
+                                ),
+                                onPressed: () => _delete(context, draft, list),
+                              ),
                             ],
                           ),
-                        );
-                      },
+                        ),
+                        const Divider(),
+                      ],
                     ),
-            ),
-          ],
-        ),
+                  );
+                },
+              ),
       );
     },
   );

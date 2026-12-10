@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../app/routes/app_routes.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../shared/widgets/app_icon.dart';
 import '../../../shared/widgets/app_scaffold.dart';
 import '../../market/views/market_view.dart';
-import '../../order_book/views/order_book_view.dart';
-import '../../portfolio/views/portfolio_view.dart';
+import '../../order_book/views/executed_orders_view.dart';
+import '../../portfolio/views/holdings_view.dart';
 import '../../watchlist/views/watchlist_view.dart';
 import '../controllers/dashboard_controller.dart';
 import '../widgets/dashboard_navigation_bar.dart';
@@ -16,16 +19,21 @@ class DashboardView extends GetView<DashboardController> {
   @override
   Widget build(BuildContext context) => GetBuilder<DashboardController>(
     builder: (dashboard) => AppScaffold(
+      toolbarHeight: AppSpacing.tapTarget,
+      showHeaderDivider: false,
+      backgroundColor: dashboard.selected == DashboardDestination.market
+          ? null
+          : AppColors.surface,
       title: switch (dashboard.selected) {
         DashboardDestination.watchlist => 'Watchlist',
         DashboardDestination.market => 'Market',
-        DashboardDestination.portfolio => 'Portfolio',
-        DashboardDestination.orders => 'Orders',
+        DashboardDestination.holdings => 'Holdings',
+        DashboardDestination.orders => 'Order Book',
       },
       actions: [
         IconButton(
           tooltip: 'Profile and settings',
-          icon: const Icon(Icons.account_circle_outlined),
+          icon: const AppIcon(AppGlyph.profile, size: 20),
           onPressed: () => Get.toNamed<void>(AppRoutes.settings),
         ),
       ],
@@ -41,10 +49,10 @@ class DashboardView extends GetView<DashboardController> {
             child: const MarketView(),
           ),
           TickerMode(
-            enabled: dashboard.selected == DashboardDestination.portfolio,
-            child: PortfolioView(holdingsRequests: dashboard.holdingsRequests),
+            enabled: dashboard.selected == DashboardDestination.holdings,
+            child: const HoldingsView(),
           ),
-          const OrderBookView(),
+          const ExecutedOrdersView(),
         ],
       ),
       bottomNavigationBar: DashboardNavigationBar(

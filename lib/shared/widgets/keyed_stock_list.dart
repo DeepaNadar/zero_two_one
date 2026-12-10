@@ -7,9 +7,11 @@ class KeyedStockList extends StatelessWidget {
     super.key,
     required this.quotes,
     required this.rowBuilder,
+    this.header,
   });
 
   final List<StockQuoteStore> quotes;
+  final Widget? header;
   final Widget Function(BuildContext, StockQuoteStore, ValueKey<String>)
   rowBuilder;
 
@@ -18,18 +20,23 @@ class KeyedStockList extends StatelessWidget {
     final indices = {
       for (final (index, quote) in quotes.indexed) quote.stock.symbol: index,
     };
-    return ListView.custom(
+    return CustomScrollView(
       primary: false,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      childrenDelegate: SliverChildBuilderDelegate(
-        (context, index) {
-          final quote = quotes[index];
-          return rowBuilder(context, quote, ValueKey(quote.stock.symbol));
-        },
-        childCount: quotes.length,
-        findChildIndexCallback: (key) =>
-            key is ValueKey<String> ? indices[key.value] : null,
-      ),
+      slivers: [
+        if (header != null) SliverToBoxAdapter(child: header),
+        SliverList(
+          delegate: SliverChildBuilderDelegate(
+            (context, index) {
+              final quote = quotes[index];
+              return rowBuilder(context, quote, ValueKey(quote.stock.symbol));
+            },
+            childCount: quotes.length,
+            findChildIndexCallback: (key) =>
+                key is ValueKey<String> ? indices[key.value] : null,
+          ),
+        ),
+      ],
     );
   }
 }

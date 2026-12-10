@@ -10,14 +10,15 @@ final class MockMarketFeed implements MarketFeed {
     : _random = random ?? Random(),
       _now = now ?? DateTime.now;
 
+  static const _pulsesPerWindow = 20;
+
   final Random _random;
   final DateTime Function() _now;
   final _controller = StreamController<PriceTick>.broadcast();
   final _prices = <String, int>{};
-  List<String> _symbols = const [];
+  final _nextPulseBySymbol = <String, int>{};
   MarketTickRate _rate = MarketTickRate.normal;
   Timer? _timer;
-  int _nextSymbol = 0;
   int _sequence = 0;
 
   @override
@@ -28,11 +29,10 @@ final class MockMarketFeed implements MarketFeed {
 
   @override
   void start(List<Stock> stocks) {
-    if (_controller.isClosed || _symbols.isNotEmpty || stocks.isEmpty) return;
+    if (_controller.isClosed || _prices.isNotEmpty || stocks.isEmpty) return;
     for (final stock in stocks) {
       _prices[stock.symbol] = max(1, stock.initialPricePaise);
     }
-    _symbols = _prices.keys.toList(growable: false);
     resume();
   }
 
@@ -54,17 +54,43 @@ final class MockMarketFeed implements MarketFeed {
 
   @override
   void resume() {
-    if (_controller.isClosed || _symbols.isEmpty || _timer != null) return;
+    if (_controller.isClosed || _prices.isEmpty || _timer != null) return;
     final interval = Duration(
       microseconds:
-          Duration.microsecondsPerSecond ~/ _rate.totalFor(_symbols.length),
+          Duration.microsecondsPerSecond ~/
+          (_rate.ticksPerStock * _pulsesPerWindow),
     );
-    _timer = Timer.periodic(interval, (_) => _emitTick());
+    final symbols = _prices.keys.toList()..sort();
+    _nextPulseBySymbol
+      ..clear()
+      ..addEntries(symbols.map((symbol) => MapEntry(symbol, _randomPulse())));
+    _timer = Timer.periodic(interval, _emitDueTicks);
   }
 
-  void _emitTick() {
-    final symbol = _symbols[_nextSymbol];
-    _nextSymbol = (_nextSymbol + 1) % _symbols.length;
+  int _randomPulse() => 1 + _random.nextInt(_pulsesPerWindow);
+
+  void _emitDueTicks(Timer timer) {
+    final pulse = timer.tick;
+    final due = [
+      for (final entry in _nextPulseBySymbol.entries)
+        if (entry.value <= pulse) entry.key,
+    ];
+    if (due.length > 1) due.shuffle(_random);
+    for (final symbol in due) {
+      final scheduled = _nextPulseBySymbol[symbol]!;
+      // Give each symbol one independently jittered tick per rate window.
+      // After a long suspension, skip stale windows instead of replaying them.
+      final window = max(
+        (scheduled - 1) ~/ _pulsesPerWindow,
+        max(0, (pulse - 1) ~/ _pulsesPerWindow - 1),
+      );
+      _nextPulseBySymbol[symbol] =
+          (window + 1) * _pulsesPerWindow + _randomPulse();
+      _emitTick(symbol);
+    }
+  }
+
+  void _emitTick(String symbol) {
     final current = _prices[symbol]!;
     // A tick moves at most four basis points, with a one-paise minimum step.
     final maxStep = max(1, current ~/ 2500);

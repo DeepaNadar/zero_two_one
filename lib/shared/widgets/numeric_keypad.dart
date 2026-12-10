@@ -16,13 +16,17 @@ class NumericKeypad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(
-      context,
-    ).textTheme.titleLarge?.merge(AppTypography.financial);
+    final style = Theme.of(context).textTheme.titleLarge
+        ?.merge(AppTypography.financial)
+        .copyWith(fontSize: 24, fontWeight: FontWeight.w500);
     Widget digit(int value) => Expanded(
-      child: OutlinedButton(
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, 52),
+      child: TextButton(
+        style: TextButton.styleFrom(
+          backgroundColor: AppColors.background,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.sm),
+          ),
+          minimumSize: const Size(0, 60),
           padding: EdgeInsets.zero,
         ),
         onPressed: onDigit == null ? null : () => onDigit!(value),
@@ -42,7 +46,7 @@ class NumericKeypad extends StatelessWidget {
               digit(row * 3 + 3),
             ],
           ),
-          const SizedBox(height: AppSpacing.xs),
+          const SizedBox(height: AppSpacing.sm),
         ],
         Row(
           children: [

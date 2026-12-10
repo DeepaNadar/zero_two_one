@@ -43,19 +43,31 @@ class _PasswordFormState extends State<PasswordForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Sign in', style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: AppSpacing.md),
+          Text(
+            'Welcome back',
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(fontSize: 24),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          const Text(
+            'Sign in to continue to your account.',
+            style: TextStyle(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: AppSpacing.xl),
           AppTextField(
             label: 'Username',
+            labelAbove: true,
             controller: _username,
             textInputAction: TextInputAction.next,
             validator: (value) => value == null || value.trim().isEmpty
                 ? 'Enter your username.'
                 : null,
           ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.md),
           AppTextField(
             label: 'Password',
+            labelAbove: true,
             controller: _password,
             obscureText: _hidePassword,
             textInputAction: TextInputAction.done,
@@ -76,7 +88,7 @@ class _PasswordFormState extends State<PasswordForm> {
             const SizedBox(height: AppSpacing.sm),
             AuthError(error),
           ],
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.lg),
           AppButton(label: 'Sign in', onPressed: _submit, busy: auth.busy),
           if (auth.hasMpin)
             TextButton(
@@ -84,14 +96,24 @@ class _PasswordFormState extends State<PasswordForm> {
               child: const Text('Use MPIN instead'),
             ),
           const SizedBox(height: AppSpacing.md),
-          const Divider(),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Demo access\nUsername: ${MockAuthRepository.username}  ·  Password: ${MockAuthRepository.password}',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: AppColors.textSecondary,
-              height: 1.5,
+          Text.rich(
+            const TextSpan(
+              text: 'Demo access: ',
+              children: [
+                TextSpan(
+                  text:
+                      '${MockAuthRepository.username} / ${MockAuthRepository.password}',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
+            textAlign: TextAlign.center,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
           ),
         ],
       ),

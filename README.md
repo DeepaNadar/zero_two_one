@@ -1,4 +1,4 @@
-# 021 Trading
+# Zero2One
 
 A simulated Indian stock trading app built with Flutter.
 
@@ -9,13 +9,19 @@ flutter run
 
 ## Demo access
 
-Sign in with username `trader` and password `Trader@123`, then create and confirm a four-digit MPIN. An active demo session resumes after restarting the app. Signing out ends that session and keeps the MPIN for the next login. Use the password fallback if you forget the MPIN.
+Sign in with username `trader` and password `Trader@123`, then create and confirm a four-digit MPIN. A fresh launch asks for the saved MPIN even if the last session ended when the app was killed. Signing out ends that session and keeps the MPIN for the next login. Use the password fallback if you forget the MPIN.
 
-Authentication is a local demo. The credentials are publicly visible and checked on the device. The session is a local preference, and the MPIN is stored using the platform's secure storage. This flow provides no server-side verification or production account security.
+Authentication is a local demo. The credentials are publicly visible and checked on the device. The MPIN is stored using the platform's secure storage. A saved session marker does not unlock a new app process. This flow provides no server-side verification or production account security.
 
 ## Market simulation
 
 Open **Profile and settings** and scroll to **Market Simulation** to pause or resume the feed and change the tick rate. Normal, Fast, Stress, and Extreme target 10, 20, 50, and 100 ticks per second across the ten simulated stocks. Rate changes preserve current prices and take effect immediately while the feed is running.
+
+## Navigation
+
+- **Watchlist** manages saved scrips, and **Market** shows all ten simulated stocks.
+- **Holdings** opens the live positions and aggregate invested value, current value, and unrealized P&L. Use **Sort** to change the order.
+- **Orders** opens the Order Book, where completed market orders are grouped by date. Tap an order to view its execution details.
 
 ## Simulated trading
 

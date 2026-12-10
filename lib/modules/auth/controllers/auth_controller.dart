@@ -27,10 +27,7 @@ class AuthController extends GetxController {
   }
 
   Future<void> restore() => _perform(() async {
-    if (await _repository.hasSession()) {
-      _openDashboard();
-      return;
-    }
+    // A fresh process stays locked until the user verifies a credential.
     hasMpin = await _repository.hasMpin();
     _show(hasMpin ? AuthStage.unlock : AuthStage.password);
   });
@@ -113,7 +110,6 @@ class AuthController extends GetxController {
     await _perform(() async {
       await _repository.endSession();
       if (isClosed) return;
-      // A restored session may still need to read secure storage.
       _show(hasMpin ? AuthStage.unlock : AuthStage.splash);
       Get.offAllNamed<void>(AppRoutes.auth);
     });

@@ -20,9 +20,7 @@ class HoldingsView extends StatelessWidget {
     return CustomScrollView(
       key: const PageStorageKey('holdings'),
       slivers: [
-        SliverToBoxAdapter(
-          child: PortfolioTotals(portfolio: portfolio, compact: true),
-        ),
+        SliverToBoxAdapter(child: PortfolioTotals(portfolio: portfolio)),
         const SliverToBoxAdapter(child: Divider()),
         SliverToBoxAdapter(child: _SortControl(portfolio: portfolio)),
         _HoldingList(portfolio: portfolio),
@@ -36,37 +34,97 @@ class _SortControl extends StatelessWidget {
 
   final PortfolioStore portfolio;
 
+  Future<void> _showSort(BuildContext context, HoldingsSort current) async {
+    final selected = await showModalBottomSheet<HoldingsSort>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: false,
+      builder: (context) => SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * .8,
+          ),
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Text(
+                  'Sort holdings by',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              for (final option in HoldingsSort.values) ...[
+                ListTile(
+                  selected: option == current,
+                  selectedColor: AppColors.accent,
+                  minTileHeight: 52,
+                  title: Text(option.label),
+                  trailing: option == current
+                      ? const Icon(Icons.check, size: 18)
+                      : null,
+                  onTap: () => Navigator.pop(context, option),
+                ),
+                const Divider(),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+    if (selected != null && context.mounted) portfolio.selectSort(selected);
+  }
+
   @override
   Widget build(BuildContext context) => Observer(
-    builder: (context) => ColoredBox(
-      color: AppColors.surface,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-        child: Row(
-          children: [
-            const Text('Sort by'),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: DropdownButton<HoldingsSort>(
-                value: portfolio.sort,
-                isExpanded: true,
-                underline: const SizedBox.shrink(),
-                onChanged: (sort) {
-                  if (sort != null) portfolio.selectSort(sort);
-                },
-                items: [
-                  for (final sort in HoldingsSort.values)
-                    DropdownMenuItem(
-                      value: sort,
-                      child: Text(sort.label, overflow: TextOverflow.ellipsis),
+    builder: (context) {
+      final current = portfolio.sort;
+      final sortLabel = switch (current) {
+        HoldingsSort.pnlDescending || HoldingsSort.pnlAscending => 'P&L',
+        HoldingsSort.symbolAscending ||
+        HoldingsSort.symbolDescending => 'Symbol',
+        _ => 'Current value',
+      };
+      final count = portfolio.holdingsCount;
+      return Column(
+        children: [
+          ColoredBox(
+            color: AppColors.background,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      '$count ${count == 1 ? 'holding' : 'holdings'}',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.textSecondaryOnBackground,
+                      ),
                     ),
+                  ),
+                  Flexible(
+                    flex: 2,
+                    child: TextButton.icon(
+                      onPressed: () => _showSort(context, current),
+                      icon: const Icon(Icons.swap_vert, size: 16),
+                      label: Text('Sort: $sortLabel', textAlign: TextAlign.end),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, AppSpacing.tapTarget),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
-          ],
-        ),
-      ),
-    ),
+          ),
+          const Divider(),
+        ],
+      );
+    },
   );
 }
 

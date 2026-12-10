@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../app/routes/app_routes.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../shared/widgets/app_action_bar.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_scaffold.dart';
 import '../../dashboard/controllers/dashboard_controller.dart';
@@ -21,25 +22,47 @@ class OrderConfirmationView extends StatelessWidget {
   Widget build(BuildContext context) {
     final receipt = Get.arguments;
     return AppScaffold(
-      title: 'Order confirmation',
       body: receipt is! OrderReceipt
           ? const Center(child: Text('Order confirmation unavailable.'))
-          : ListView(
-              padding: const EdgeInsets.all(AppSpacing.md),
+          : Column(
               children: [
-                OrderExecutionSummary(
-                  order: receipt.order,
-                  balancePaise: receipt.balancePaise,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                AppButton(label: 'View holdings', onPressed: _viewHoldings),
-                const SizedBox(height: AppSpacing.sm),
-                OutlinedButton(
-                  onPressed: () => Get.toNamed<void>(
-                    AppRoutes.orderDetails,
-                    arguments: receipt.order.id,
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                    ),
+                    children: [
+                      OrderExecutionSummary(
+                        order: receipt.order,
+                        balancePaise: receipt.balancePaise,
+                      ),
+                    ],
                   ),
-                  child: const Text('View order details'),
+                ),
+                AppActionBar(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.sectionInset,
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      AppButton(
+                        label: 'View holdings',
+                        onPressed: _viewHoldings,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      TextButton(
+                        onPressed: () => Get.toNamed<void>(
+                          AppRoutes.orderDetails,
+                          arguments: receipt.order.id,
+                        ),
+                        child: const Text('View order details'),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
