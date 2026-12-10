@@ -139,26 +139,41 @@ A sell credits the wallet with the proceeds. For a partial sell, the sold basis 
 
 ## Verification
 
-The submission check used Flutter 3.41.5 and Dart 3.11.3. Formatting and analysis were clean, and all 55 Flutter tests passed.
+The application was verified using Flutter 3.41.5 and Dart 3.11.3.
+
+- Dart formatting: Passed
+- Flutter analysis: No issues found
+- Automated tests: 55 tests passed
+
+Run verification locally:
 
 ```sh
 flutter pub get
-dart format --output=none --set-exit-if-changed lib test tool
 flutter analyze
 flutter test
 ```
 
-Tests cover mock parsing and all tick rates, symbol-specific quote updates, watchlist editing and restoration, execution-price capture, weighted cost basis, partial and full sells, insufficient funds, overselling, duplicate submissions, persistence failures, reactive sorting, and the UI flows. See the [manual QA checklist](docs/manual-qa.md) for device steps, including stress-mode and cold-relaunch checks.
-
-The required MobX parts, [market_store.g.dart](lib/stores/market/market_store.g.dart) and [stock_quote_store.g.dart](lib/stores/market/stock_quote_store.g.dart), are checked in. If you change an annotated store during development, regenerate its part with `dart run build_runner build --delete-conflicting-outputs`.
+Tests cover market feed scheduling, watchlist management,
+financial calculations, order validation, persistence,
+reactive holdings sorting, and UI flows.
 
 ## Known limitations and assumptions
 
 - The login uses public demo credentials and local validation. It has no server-side authentication, account recovery, or production security.
 - There is one local demo account and one writer for stored trading data. A preference write that completes successfully may still be lost after an immediate crash or power failure. An unreadable trading snapshot requires an explicit demo reset.
 - The local simulation uses market orders only. It models no broker connectivity, real order routing, brokerage, taxes, or fees. Quotes and tick timing are synthetic.
-- Live quote timing and frame performance vary by device. The QA guide includes a profiling procedure, and this README makes no device frame-rate claims.
+- Live quote timing and frame performance vary by device.
 
 ## Walkthrough video
 
-A recorded walkthrough is pending. The [4-minute recording script](docs/walkthrough-script.md) covers login, MPIN, watchlist management, stress ticks, buying and selling, holdings, executed orders, and a cold restart.
+[▶ Watch Zero2One App Walkthrough](https://drive.google.com/file/d/1_NGk8Ru18sFpEdkbcf5I1g6g3oziM_It/view?usp=sharing)
+
+The walkthrough demonstrates:
+
+- Login and MPIN authentication
+- Watchlist creation and management
+- Real-time market updates and stress-mode simulation
+- Buy and Sell order execution
+- Live holdings and P&L calculations
+- Executed order history
+- Local data persistence after app restart
